@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Follow-ups{% endblock %}
+{% block page_title %}Follow-up Schedule{% endblock %}
+{% block page_subtitle_content %}{{ total }} follow-up{{ 's' if total != 1 else '' }}{% endblock %}
+
+{% block header_actions %}
+{% if current_user.role != 'patient' %}
+<a href="{{ url_for('followups.new_followup') }}" class="btn-primary">
+  <i class="bi bi-plus-lg"></i> <span class="hidden sm:inline">Schedule Follow-up</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Filter tabs -->
+<div class="flex gap-2 mb-4 flex-wrap">
+  {% for s, label in [('', 'All'), ('scheduled', 'Scheduled'), ('completed', 'Completed'), ('missed', 'Missed')] %}
+  <a href="?status={{ s }}"
+    class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
+      {% if status_filter == s %}bg-blue-600 text-white{% else %}bg-white text-slate-600 border border-slate-200 hover:bg-slate-50{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- ── MOBILE card list ── -->
+<div class="sm:hidden space-y-3">
+  {% for f in followups %}
+  <div class="card p-4 {% if f.status == 'missed' %}opacity-70{% endif %}
+              border-l-4 {% if f.status == 'scheduled' %}border-l-blue-400{% elif f.status == 'completed' %}border-l-green-400{% else %}border-l-slate-300{% endif %}">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="min-w-0">
+        <div class="font-semibold text-slate-900 text-sm truncate">{{ f.patient_name }}</div>
+        <div class="text-xs text-blue-700 font-medium tracking-wide">{{ f.patient_uid }}</div>
+      </div>
+      <span class="badge flex-shrink-0
+        {% if f.status == 'scheduled' %}bg-blue-100 text-blue-800
+        {% elif f.status == 'completed' %}bg-green-100 text-green-800
+        {% else %}bg-slate-100 text-slate-600{% endif %}">
+        {{ f.status.title() }}
+      </span>
+    </div>
+    <div class="text-xs text-slate-500 mb-1">
+      <i class="bi bi-calendar3 mr-1"></i><strong>{{ f.scheduled_date }}</strong>
+      {% if f.scheduled_by_name %} · by {{ f.scheduled_by_name }}{% endif %}
+    </div>
+    {% if f.notes %}
+    <div class="text-xs text-slate-400 truncate">{{ f.notes }}</div>
+    {% endif %}
+    {% if f.status == 'scheduled' and current_user.role != 'patient' %}
+    <div class="flex gap-2 mt-3 pt-3 border-t border-slate-100">
+      <form method="POST" action="{{ url_for('followups.complete', followup_id=f.id) }}" class="flex-1">
+        <button type="submit" class="w-full btn-primary btn-sm justify-center">
+          <i class="bi bi-check2"></i> Complete
+        </button>
+      </form>
+      <form method="POST" action="{{ url_for('followups.miss', followup_id=f.id) }}" class="flex-1">
+        <button type="submit" class="w-full btn-secondary btn-sm justify-center">Missed</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card px-5 py-12 text-center text-slate-400">
+    <i class="bi bi-calendar-x text-3xl block mb-2"></i>No follow-ups found
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── DESKTOP table ── -->
+<div class="card hidden sm:block">
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="table-header">Patient</th>
+          <th class="table-header">Scheduled Date</th>
+          <th class="table-header">Scheduled By</th>
+          <th class="table-header">Notes</th>
+          <th class="table-header">Status</th>
+          <th class="table-header">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for f in followups %}
+        <tr class="hover:bg-slate-50 transition-colors {% if f.status == 'missed' %}opacity-60{% endif %}">
+          <td class="table-cell">
+            <div class="font-medium text-slate-900">{{ f.patient_name }}</div>
+            <div class="text-xs text-blue-700 font-medium tracking-wide">{{ f.patient_uid }}</div>
+          </td>
+          <td class="table-cell font-medium text-slate-900">{{ f.scheduled_date }}</td>
+          <td class="table-cell text-slate-500">{{ f.scheduled_by_name or '—' }}</td>
+          <td class="table-cell max-w-xs truncate text-slate-500">{{ f.notes or '—' }}</td>
+          <td class="table-cell">
+            <span class="badge
+              {% if f.status == 'scheduled' %}bg-blue-100 text-blue-800
+              {% elif f.status == 'completed' %}bg-green-100 text-green-800
+              {% else %}bg-slate-100 text-slate-600{% endif %}">
+              {{ f.status.title() }}
+            </span>
+          </td>
+          <td class="table-cell">
+            {% if f.status == 'scheduled' and current_user.role != 'patient' %}
+            <div class="flex gap-1">
+              <form method="POST" action="{{ url_for('followups.complete', followup_id=f.id) }}" class="inline">
+                <button type="submit" class="btn-primary btn-sm">Complete</button>
+              </form>
+              <form method="POST" action="{{ url_for('followups.miss', followup_id=f.id) }}" class="inline">
+                <button type="submit" class="btn-secondary btn-sm">Missed</button>
+              </form>
+            </div>
+            {% else %}
+            <span class="text-xs text-slate-300">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="px-4 py-12 text-center text-slate-400">
+            <i class="bi bi-calendar-x text-3xl block mb-2"></i>No follow-ups found
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > per_page %}
+  {% set pages = ((total - 1) // per_page) + 1 %}
+  <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+    <div class="flex flex-wrap gap-1">
+      {% for p in range(1, pages+1) %}
+      <a href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+        class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Mobile pagination -->
+{% if total > per_page %}
+{% set pages = ((total - 1) // per_page) + 1 %}
+<div class="sm:hidden mt-4 flex flex-wrap items-center justify-between gap-2">
+  <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+  <div class="flex flex-wrap gap-1">
+    {% for p in range(1, pages+1) %}
+    <a href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+      class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

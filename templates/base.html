@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}IDSMS{% endblock %} — IPH Lahore</title>
+
+  <!-- Apply saved theme BEFORE render to prevent flash -->
+  <script>
+    (function(){
+      var t = localStorage.getItem('idsms-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+
+  <style>
+    /* ── Theme tokens ── */
+    :root {
+      --sb-bg:              #0c1826;
+      --sb-border:          rgba(255,255,255,0.07);
+      --sb-divider:         rgba(255,255,255,0.05);
+      --sb-brand-name:      #ffffff;
+      --sb-brand-sub:       #4a6580;
+      --sb-user-name:       #dce8f5;
+      --sb-user-role:       #4a6a8a;
+      --sb-user-link:       #3a5f80;
+      --sb-user-link-hover: #60a5fa;
+      --sb-link:            #8a9fc0;
+      --sb-link-hover-bg:   rgba(255,255,255,0.06);
+      --sb-link-hover-fg:   #d1ddf0;
+      --sb-link-active-bg:  rgba(59,130,246,0.18);
+      --sb-link-active-fg:  #93c5fd;
+      --sb-section-label:   #334d66;
+      --sb-signout:         #3a5575;
+      --sb-avatar-border:   #1e3a5f;
+    }
+    [data-theme="light"] {
+      --sb-bg:              #ffffff;
+      --sb-border:          rgba(0,0,0,0.09);
+      --sb-divider:         rgba(0,0,0,0.07);
+      --sb-brand-name:      #0f172a;
+      --sb-brand-sub:       #94a3b8;
+      --sb-user-name:       #0f172a;
+      --sb-user-role:       #475569;
+      --sb-user-link:       #94a3b8;
+      --sb-user-link-hover: #2563eb;
+      --sb-link:            #64748b;
+      --sb-link-hover-bg:   rgba(0,0,0,0.04);
+      --sb-link-hover-fg:   #1e293b;
+      --sb-link-active-bg:  rgba(37,99,235,0.09);
+      --sb-link-active-fg:  #2563eb;
+      --sb-section-label:   #94a3b8;
+      --sb-signout:         #94a3b8;
+      --sb-avatar-border:   #e2e8f0;
+    }
+    html, body { background: #f8fafc; }
+
+    /* ── Page-load progress bar ── */
+    #_lpb { position:fixed;top:0;left:0;right:0;height:2px;background:#3b82f6;
+            transform:scaleX(0);transform-origin:left;z-index:99999;
+            transition:transform 0.12s ease;pointer-events:none;opacity:0 }
+    #_lpb.running { opacity:1;transform:scaleX(0.72);transition:transform 2.4s cubic-bezier(0.08,0.6,0,1) }
+    #_lpb.done { opacity:1;transform:scaleX(1);transition:transform 0.15s ease }
+    #_lpb.hide { opacity:0;transition:opacity 0.25s ease 0.1s }
+    #_overlay { display:none }
+
+    /* ── Global ── */
+    body { font-family: 'Inter', sans-serif; font-size: 15px; }
+
+    /* ── Sidebar nav links ── */
+    .sidebar-link {
+      display:flex; align-items:center; gap:11px;
+      padding:9px 14px; border-radius:6px;
+      font-size:0.9rem; font-weight:500;
+      color: var(--sb-link);
+      transition:background 0.15s, color 0.15s;
+      text-decoration:none;
+    }
+    .sidebar-link:hover { background:var(--sb-link-hover-bg); color:var(--sb-link-hover-fg); }
+    .sidebar-link.active { background:var(--sb-link-active-bg); color:var(--sb-link-active-fg); }
+    .sidebar-link i { font-size:1rem; width:20px; text-align:center; flex-shrink:0; }
+
+    /* ── Section labels ── */
+    .section-label {
+      font-size:0.68rem; font-weight:700; letter-spacing:0.11em;
+      text-transform:uppercase; color:var(--sb-section-label);
+      padding:0 14px; margin-top:22px; margin-bottom:4px;
+    }
+
+    /* ── Theme toggle button ── */
+    #theme-toggle {
+      display:flex; align-items:center; justify-content:center;
+      width:34px; height:34px; border-radius:8px; border:none; cursor:pointer;
+      font-size:1rem; transition:background 0.15s, color 0.15s;
+      background:#f1f5f9; color:#64748b;
+    }
+    #theme-toggle:hover { background:#e2e8f0; color:#1e293b; }
+
+    /* ── Mobile sidebar overlay ── */
+    #sb-backdrop {
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55);
+      z-index:40; backdrop-filter:blur(2px);
+    }
+    #sb-backdrop.open { display:block; }
+    #sidebar {
+      transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ── Misc shared ── */
+    .stat-card { transition:transform 0.15s, box-shadow 0.15s; }
+    .stat-card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,0.1); }
+    .badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:9999px; font-size:0.72rem; font-weight:600; }
+    .severity-minimal { background:#dcfce7; color:#166534; }
+    .severity-mild { background:#fef9c3; color:#854d0e; }
+    .severity-moderate { background:#ffedd5; color:#9a3412; }
+    .severity-moderately_severe { background:#fee2e2; color:#991b1b; }
+    .severity-severe { background:#fce7f3; color:#9d174d; }
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:#2d3f55; border-radius:3px; }
+
+    /* ── Shared component classes ── */
+    .card { background:#fff; border-radius:12px; border:1px solid #f1f5f9; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+    .form-label { display:block; font-size:0.8rem; font-weight:600; color:#475569; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.04em; }
+    .form-input { width:100%; border:1px solid #e2e8f0; border-radius:8px; padding:10px 13px; font-size:0.9rem; color:#1e293b; outline:none; transition:border-color 0.15s,box-shadow 0.15s; }
+    .form-input:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,0.12); }
+    .form-select { width:100%; border:1px solid #e2e8f0; border-radius:8px; padding:10px 13px; font-size:0.9rem; color:#1e293b; outline:none; background:#fff; transition:border-color 0.15s; }
+    .form-select:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,0.12); }
+    .form-textarea { width:100%; border:1px solid #e2e8f0; border-radius:8px; padding:10px 13px; font-size:0.9rem; color:#1e293b; outline:none; resize:vertical; transition:border-color 0.15s; }
+    .form-textarea:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,0.12); }
+    .btn-primary { display:inline-flex; align-items:center; gap:7px; padding:10px 20px; background:#2563eb; color:#fff; border-radius:8px; font-size:0.9rem; font-weight:600; border:none; cursor:pointer; transition:background 0.15s; text-decoration:none; }
+    .btn-primary:hover { background:#1d4ed8; }
+    .btn-secondary { display:inline-flex; align-items:center; gap:7px; padding:10px 20px; background:#f1f5f9; color:#475569; border-radius:8px; font-size:0.9rem; font-weight:600; border:1px solid #e2e8f0; cursor:pointer; transition:background 0.15s; text-decoration:none; }
+    .btn-secondary:hover { background:#e2e8f0; }
+    .btn-sm { padding:6px 13px !important; font-size:0.8rem !important; }
+    .table-header { padding:11px 20px; text-align:left; font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.07em; }
+    .table-cell { padding:13px 20px; font-size:0.9rem; color:#334155; }
+  </style>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="h-full bg-slate-50">
+<div id="_lpb"></div>
+
+{% if current_user.is_authenticated %}
+<!-- Mobile backdrop -->
+<div id="sb-backdrop" onclick="closeSidebar()"></div>
+
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ════════════════════════════════════ SIDEBAR ════ -->
+  <aside id="sidebar"
+         class="fixed inset-y-0 left-0 z-50 w-72 flex-shrink-0 flex flex-col overflow-y-auto
+                -translate-x-full lg:translate-x-0 lg:relative lg:z-auto"
+         style="background:var(--sb-bg); transition:background 0.2s, transform 0.25s cubic-bezier(0.4,0,0.2,1)">
+
+    <!-- Brand -->
+    <div class="px-6 pt-6 pb-5" style="border-bottom:1px solid var(--sb-border)">
+      <div class="flex items-center gap-3 mb-1">
+        <div class="flex-shrink-0 w-9 h-9 rounded-md flex items-center justify-center" style="background:#1e40af">
+          <i class="bi bi-heart-pulse-fill text-white" style="font-size:1.05rem"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold tracking-wide" style="font-size:1rem; letter-spacing:0.06em; color:var(--sb-brand-name)">IDSMS</div>
+          <div style="font-size:0.7rem; color:var(--sb-brand-sub); line-height:1.2">Institute of Public Health</div>
+        </div>
+        <!-- Close button — mobile only -->
+        <button onclick="closeSidebar()" class="lg:hidden flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg"
+                style="color:var(--sb-link); background:var(--sb-link-hover-bg)">
+          <i class="bi bi-x-lg" style="font-size:1rem"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- User Identity -->
+    <div class="px-5 py-5" style="border-bottom:1px solid var(--sb-divider)">
+      <div class="flex items-center gap-3">
+        {% if current_user.avatar %}
+        <img src="{{ current_user.avatar }}" alt=""
+             class="w-10 h-10 rounded-full object-cover flex-shrink-0"
+             style="border:2px solid var(--sb-avatar-border)">
+        {% else %}
+        <div class="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-white"
+             style="font-size:0.95rem;
+             background:{% if current_user.role == 'admin' %}#b91c1c{% elif current_user.role == 'clinician' %}#1d4ed8{% elif current_user.role == 'lhw' %}#047857{% elif current_user.role == 'patient' %}#0f766e{% else %}#6d28d9{% endif %}">
+          {{ current_user.full_name[0].upper() if current_user.full_name else 'U' }}
+        </div>
+        {% endif %}
+        <div class="min-w-0">
+          <div class="font-semibold truncate" style="color:var(--sb-user-name); font-size:0.92rem">{{ current_user.full_name }}</div>
+          <div style="font-size:0.78rem; color:var(--sb-user-role); margin-top:1px">
+            {% if current_user.role == 'admin' %}Administrator
+            {% elif current_user.role == 'clinician' %}Clinician
+            {% elif current_user.role == 'lhw' %}Lady Health Worker
+            {% elif current_user.role == 'patient' %}Patient
+            {% else %}Data Entry Officer{% endif %}
+          </div>
+        </div>
+      </div>
+      <a href="{{ url_for('profile.index') }}"
+         class="sb-user-link mt-3 inline-flex items-center gap-1.5 transition-colors"
+         style="font-size:0.78rem; color:var(--sb-user-link)">
+        <i class="bi bi-pencil-square" style="font-size:0.8rem"></i> Edit Profile &amp; Settings
+      </a>
+    </div>
+
+    <!-- ── NAV: ADMIN ── -->
+    {% if current_user.role == 'admin' %}
+    <nav class="flex-1 px-3 pb-4">
+      <p class="section-label">Overview</p>
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+      </a>
+
+      <p class="section-label">Administration</p>
+      <a href="{{ url_for('patients.list_patients') }}" class="sidebar-link {% if request.path.startswith('/patients') and request.path != '/patients/new' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i> Patient Registry
+      </a>
+      <a href="{{ url_for('patients.new_patient') }}" class="sidebar-link {% if request.path == '/patients/new' %}active{% endif %}">
+        <i class="bi bi-person-plus-fill"></i> Register Patient
+      </a>
+      <a href="{{ url_for('users.list_users') }}" class="sidebar-link {% if request.path.startswith('/users') %}active{% endif %}">
+        <i class="bi bi-person-badge-fill"></i> User Management
+      </a>
+      <a href="{{ url_for('approvals.list_approvals') }}" class="sidebar-link {% if request.path.startswith('/admin/approvals') %}active{% endif %}">
+        <i class="bi bi-person-check-fill"></i> Pending Approvals
+        {% set pending_approvals = namespace(count=0) %}
+        {% if stats is defined and stats.get('pending_approvals') %}
+        <span class="ml-auto text-xs font-bold rounded-full px-2 py-0.5" style="background:#f59e0b;color:#fff">{{ stats.pending_approvals }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('facilities.list_facilities') }}" class="sidebar-link {% if request.path.startswith('/facilities') %}active{% endif %}">
+        <i class="bi bi-hospital-fill"></i> Facilities
+      </a>
+
+      <p class="section-label">Clinical</p>
+      <a href="{{ url_for('assessments.list_assessments') }}" class="sidebar-link {% if request.path.startswith('/assessments') %}active{% endif %}">
+        <i class="bi bi-clipboard2-pulse-fill"></i> Assessments
+      </a>
+      <a href="{{ url_for('alerts.list_alerts') }}" class="sidebar-link {% if request.path.startswith('/alerts') %}active{% endif %}">
+        <i class="bi bi-bell-fill"></i> Alerts
+        {% if stats is defined and stats.pending_alerts > 0 %}
+        <span class="ml-auto text-xs font-bold rounded-full px-2 py-0.5" style="background:#ef4444;color:#fff">{{ stats.pending_alerts }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('referrals.list_referrals') }}" class="sidebar-link {% if request.path.startswith('/referrals') %}active{% endif %}">
+        <i class="bi bi-arrow-left-right"></i> Referrals
+      </a>
+      <a href="{{ url_for('followups.list_followups') }}" class="sidebar-link {% if request.path.startswith('/followups') %}active{% endif %}">
+        <i class="bi bi-calendar-check-fill"></i> Follow-ups
+      </a>
+
+      <p class="section-label">Analytics</p>
+      <a href="{{ url_for('reports.index') }}" class="sidebar-link {% if request.path.startswith('/reports') %}active{% endif %}">
+        <i class="bi bi-bar-chart-fill"></i> Reports &amp; Charts
+      </a>
+      <a href="{{ url_for('audit.list_logs') }}" class="sidebar-link {% if request.path.startswith('/audit') %}active{% endif %}">
+        <i class="bi bi-shield-check"></i> Audit Logs
+      </a>
+
+      <p class="section-label">Data</p>
+      <a href="{{ url_for('export.index') }}" class="sidebar-link {% if request.path.startswith('/export') %}active{% endif %}">
+        <i class="bi bi-download"></i> Export Data
+      </a>
+
+      <p class="section-label">Account</p>
+      <a href="{{ url_for('profile.index') }}" class="sidebar-link {% if request.path.startswith('/profile') %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i> Settings &amp; Profile
+      </a>
+    </nav>
+
+    <!-- ── NAV: CLINICIAN ── -->
+    {% elif current_user.role == 'clinician' %}
+    <nav class="flex-1 px-3 pb-4">
+      <p class="section-label">Overview</p>
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+      </a>
+
+      <p class="section-label">Patients</p>
+      <a href="{{ url_for('patients.list_patients') }}" class="sidebar-link {% if request.path == '/patients' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i> Patient Registry
+      </a>
+      <a href="{{ url_for('patients.new_patient') }}" class="sidebar-link {% if request.path == '/patients/new' %}active{% endif %}">
+        <i class="bi bi-person-plus-fill"></i> Add New Patient
+      </a>
+      <a href="{{ url_for('assessments.list_assessments') }}" class="sidebar-link {% if request.path == '/assessments' %}active{% endif %}">
+        <i class="bi bi-clipboard2-pulse-fill"></i> PHQ-9 Assessments
+      </a>
+      <a href="{{ url_for('assessments.new_assessment') }}" class="sidebar-link {% if request.path == '/assessments/new' %}active{% endif %}">
+        <i class="bi bi-plus-circle-fill"></i> New Assessment
+      </a>
+
+      <p class="section-label">Clinical Management</p>
+      <a href="{{ url_for('alerts.list_alerts') }}" class="sidebar-link {% if request.path.startswith('/alerts') %}active{% endif %}">
+        <i class="bi bi-bell-fill"></i> Alert Management
+        {% if clinician_data is defined and clinician_data.critical_alerts %}
+        <span class="ml-auto text-xs font-bold rounded-full px-2 py-0.5" style="background:#ef4444;color:#fff">{{ clinician_data.critical_alerts }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('referrals.list_referrals') }}" class="sidebar-link {% if request.path == '/referrals' %}active{% endif %}">
+        <i class="bi bi-arrow-left-right"></i> Referrals
+      </a>
+      <a href="{{ url_for('referrals.new_referral') }}" class="sidebar-link {% if request.path == '/referrals/new' %}active{% endif %}">
+        <i class="bi bi-send-plus-fill"></i> Create Referral
+      </a>
+      <a href="{{ url_for('followups.list_followups') }}" class="sidebar-link {% if request.path.startswith('/followups') %}active{% endif %}">
+        <i class="bi bi-calendar-check-fill"></i> Follow-ups
+      </a>
+      <a href="{{ url_for('facilities.list_facilities') }}" class="sidebar-link {% if request.path.startswith('/facilities') %}active{% endif %}">
+        <i class="bi bi-hospital-fill"></i> Clinics &amp; Facilities
+      </a>
+
+      <p class="section-label">Analytics</p>
+      <a href="{{ url_for('reports.index') }}" class="sidebar-link {% if request.path.startswith('/reports') %}active{% endif %}">
+        <i class="bi bi-bar-chart-fill"></i> Reports
+      </a>
+
+      <p class="section-label">Account</p>
+      <a href="{{ url_for('profile.index') }}" class="sidebar-link {% if request.path.startswith('/profile') %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i> Settings &amp; Profile
+      </a>
+    </nav>
+
+    <!-- ── NAV: LHW ── -->
+    {% elif current_user.role == 'lhw' %}
+    <nav class="flex-1 px-3 pb-4">
+      <p class="section-label">Overview</p>
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+      </a>
+
+      <p class="section-label">My Patients</p>
+      <a href="{{ url_for('patients.list_patients') }}" class="sidebar-link {% if request.path == '/patients' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i> Patient Registry
+      </a>
+      <a href="{{ url_for('patients.new_patient') }}" class="sidebar-link {% if request.path == '/patients/new' %}active{% endif %}">
+        <i class="bi bi-person-plus-fill"></i> Register Patient
+      </a>
+
+      <p class="section-label">Assessments</p>
+      <a href="{{ url_for('assessments.list_assessments') }}" class="sidebar-link {% if request.path == '/assessments' %}active{% endif %}">
+        <i class="bi bi-clipboard2-pulse-fill"></i> All Assessments
+      </a>
+      <a href="{{ url_for('assessments.new_assessment') }}" class="sidebar-link {% if request.path == '/assessments/new' %}active{% endif %}">
+        <i class="bi bi-plus-circle-fill"></i> New PHQ-9 Assessment
+      </a>
+
+      <p class="section-label">Follow-ups</p>
+      <a href="{{ url_for('followups.list_followups') }}" class="sidebar-link {% if request.path == '/followups' %}active{% endif %}">
+        <i class="bi bi-calendar-check-fill"></i> My Follow-ups
+      </a>
+      <a href="{{ url_for('followups.new_followup') }}" class="sidebar-link {% if request.path == '/followups/new' %}active{% endif %}">
+        <i class="bi bi-calendar-plus-fill"></i> Schedule Follow-up
+      </a>
+
+      <p class="section-label">Resources</p>
+      <a href="{{ url_for('alerts.list_alerts') }}" class="sidebar-link {% if request.path.startswith('/alerts') %}active{% endif %}">
+        <i class="bi bi-bell-fill"></i> Alerts
+      </a>
+      <a href="{{ url_for('facilities.list_facilities') }}" class="sidebar-link {% if request.path.startswith('/facilities') %}active{% endif %}">
+        <i class="bi bi-hospital-fill"></i> Facilities
+      </a>
+      <a href="{{ url_for('export.index') }}" class="sidebar-link {% if request.path.startswith('/export') %}active{% endif %}">
+        <i class="bi bi-download"></i> Export Data
+      </a>
+
+      <p class="section-label">Account</p>
+      <a href="{{ url_for('profile.index') }}" class="sidebar-link {% if request.path.startswith('/profile') %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i> Settings &amp; Profile
+      </a>
+    </nav>
+
+    <!-- ── NAV: PATIENT ── -->
+    {% elif current_user.role == 'patient' %}
+    <nav class="flex-1 px-3 pb-4">
+      <p class="section-label">Overview</p>
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i> My Dashboard
+      </a>
+
+      <p class="section-label">My Health</p>
+      <a href="{{ url_for('my_health.index') }}" class="sidebar-link {% if request.path.startswith('/my-health') and '/assessment/' not in request.path %}active{% endif %}">
+        <i class="bi bi-heart-pulse-fill"></i> My Health Overview
+      </a>
+      <a href="{{ url_for('my_health.new_assessment') }}" class="sidebar-link {% if request.path == '/my-health/assessment/new' %}active{% endif %}">
+        <i class="bi bi-clipboard2-pulse-fill"></i> Take Assessment
+      </a>
+
+      <p class="section-label">Appointments</p>
+      <a href="{{ url_for('followups.list_followups') }}" class="sidebar-link {% if request.path.startswith('/followups') %}active{% endif %}">
+        <i class="bi bi-calendar-check-fill"></i> My Follow-ups
+      </a>
+
+      <p class="section-label">Resources</p>
+      <a href="{{ url_for('facilities.list_facilities') }}" class="sidebar-link {% if request.path.startswith('/facilities') %}active{% endif %}">
+        <i class="bi bi-hospital-fill"></i> Nearby Facilities
+      </a>
+
+      <p class="section-label">Account</p>
+      <a href="{{ url_for('profile.index') }}" class="sidebar-link {% if request.path.startswith('/profile') %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i> Settings &amp; Profile
+      </a>
+    </nav>
+
+    <!-- ── NAV: DATA ENTRY ── -->
+    {% else %}
+    <nav class="flex-1 px-3 pb-4">
+      <p class="section-label">Overview</p>
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+      </a>
+
+      <p class="section-label">Patients</p>
+      <a href="{{ url_for('patients.list_patients') }}" class="sidebar-link {% if request.path == '/patients' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i> Patient Registry
+      </a>
+      <a href="{{ url_for('patients.new_patient') }}" class="sidebar-link {% if request.path == '/patients/new' %}active{% endif %}">
+        <i class="bi bi-person-plus-fill"></i> Register New Patient
+      </a>
+
+      <p class="section-label">Data Entry</p>
+      <a href="{{ url_for('assessments.new_assessment') }}" class="sidebar-link {% if request.path == '/assessments/new' %}active{% endif %}">
+        <i class="bi bi-plus-circle-fill"></i> New PHQ-9 Assessment
+      </a>
+      <a href="{{ url_for('assessments.list_assessments') }}" class="sidebar-link {% if request.path == '/assessments' %}active{% endif %}">
+        <i class="bi bi-clipboard2-pulse-fill"></i> Assessment Records
+      </a>
+      <a href="{{ url_for('facilities.list_facilities') }}" class="sidebar-link {% if request.path.startswith('/facilities') %}active{% endif %}">
+        <i class="bi bi-hospital-fill"></i> Facilities
+      </a>
+
+      <p class="section-label">Data</p>
+      <a href="{{ url_for('export.index') }}" class="sidebar-link {% if request.path.startswith('/export') %}active{% endif %}">
+        <i class="bi bi-download"></i> Export Data
+      </a>
+
+      <p class="section-label">Account</p>
+      <a href="{{ url_for('profile.index') }}" class="sidebar-link {% if request.path.startswith('/profile') %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i> Settings &amp; Profile
+      </a>
+    </nav>
+    {% endif %}
+
+    <!-- Sign Out -->
+    <div class="px-3 pb-4" style="border-top:1px solid var(--sb-divider); padding-top:12px; margin-top:4px">
+      <form method="POST" action="{{ url_for('auth.logout') }}">
+        <button type="submit" class="sidebar-link w-full"
+                style="color:var(--sb-signout)"
+                onmouseover="this.style.color='#f87171';this.style.background='rgba(239,68,68,0.08)'"
+                onmouseout="this.style.color='var(--sb-signout)';this.style.background='transparent'">
+          <i class="bi bi-box-arrow-left"></i> Sign Out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- ════════════════════════════════ MAIN CONTENT ════ -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Top Bar -->
+    <header class="bg-white flex items-center justify-between px-4 sm:px-7 flex-shrink-0 gap-3"
+            style="height:60px; border-bottom:1px solid #e8edf3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Hamburger — mobile only -->
+        <button onclick="openSidebar()" class="lg:hidden flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50">
+          <i class="bi bi-list" style="font-size:1.2rem"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-slate-800 font-semibold leading-tight truncate" style="font-size:1rem">{% block page_title %}{% endblock %}</h1>
+          <p class="text-slate-400 hidden sm:block truncate" style="font-size:0.8rem; margin-top:1px">{% block page_subtitle %}{% endblock %}</p>
+          <p class="text-slate-400 hidden sm:block truncate" style="font-size:0.8rem; margin-top:1px">{% block page_subtitle_content %}{% endblock %}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <span class="text-slate-400 hidden sm:block" id="hdr-date" style="font-size:0.82rem"></span>
+
+        <!-- Theme toggle -->
+        <button id="theme-toggle" onclick="toggleTheme()" title="Toggle light / dark sidebar">
+          <i class="bi bi-sun-fill"></i>
+        </button>
+
+        <!-- Alerts bell -->
+        {% if current_user.role in ('admin','clinician','lhw') %}
+        <a href="{{ url_for('alerts.list_alerts') }}" class="relative text-slate-400 hover:text-slate-700"
+           style="font-size:1.2rem">
+          <i class="bi bi-bell"></i>
+          {% if stats is defined and stats.pending_alerts > 0 %}
+          <span class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full flex items-center justify-center font-bold"
+                style="font-size:0.58rem; width:14px; height:14px">
+            {{ stats.pending_alerts if stats.pending_alerts < 10 else '9+' }}
+          </span>
+          {% endif %}
+        </a>
+        {% endif %}
+
+        <!-- User avatar -->
+        <a href="{{ url_for('profile.index') }}" class="flex items-center gap-2.5 text-slate-600 hover:text-blue-600 transition-colors">
+          {% if current_user.avatar %}
+          <img src="{{ current_user.avatar }}" alt="" class="w-8 h-8 rounded-full object-cover" style="border:1px solid #e2e8f0">
+          {% else %}
+          <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white"
+               style="font-size:0.85rem;
+               background:{% if current_user.role == 'admin' %}#b91c1c{% elif current_user.role == 'clinician' %}#1d4ed8{% elif current_user.role == 'lhw' %}#047857{% elif current_user.role == 'patient' %}#0f766e{% else %}#6d28d9{% endif %}">
+            {{ current_user.full_name[0].upper() if current_user.full_name else 'U' }}
+          </div>
+          {% endif %}
+          <span class="text-slate-700 font-medium hidden sm:block" style="font-size:0.88rem">{{ current_user.full_name.split()[0] }}</span>
+        </a>
+
+        {% block header_actions %}{% endblock %}
+      </div>
+    </header>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="px-4 sm:px-7 pt-4">
+        {% for cat, msg in messages %}
+        <div class="mb-2 flex items-center gap-3 px-4 py-3 rounded-lg font-medium"
+             style="font-size:0.9rem;
+             {% if cat == 'success' %}background:#f0fdf4;color:#166534;border:1px solid #bbf7d0
+             {% elif cat == 'danger' %}background:#fef2f2;color:#991b1b;border:1px solid #fecaca
+             {% elif cat == 'warning' %}background:#fffbeb;color:#92400e;border:1px solid #fde68a
+             {% else %}background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe{% endif %}">
+          <i class="bi bi-{% if cat == 'success' %}check-circle-fill{% elif cat == 'danger' %}x-circle-fill{% elif cat == 'warning' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %}"></i>
+          {{ msg }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Page content -->
+    <main class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-7 py-4 sm:py-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% else %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="fixed top-4 right-4 z-50 space-y-2">
+    {% for cat, msg in messages %}
+    <div class="px-4 py-3 rounded-lg shadow-lg font-medium"
+         style="font-size:0.9rem;
+         {% if cat == 'success' %}background:#16a34a;color:#fff
+         {% elif cat == 'danger' %}background:#dc2626;color:#fff
+         {% else %}background:#2563eb;color:#fff{% endif %}">
+      {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script>
+  /* ── Date in topbar ── */
+  const hdrDate = document.getElementById('hdr-date');
+  if(hdrDate) hdrDate.textContent = new Date().toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+  /* ── Theme toggle ── */
+  function updateThemeBtn(){
+    const btn = document.getElementById('theme-toggle');
+    if(!btn) return;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    btn.innerHTML = isDark
+      ? '<i class="bi bi-sun-fill"></i>'
+      : '<i class="bi bi-moon-fill"></i>';
+    btn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  }
+  function toggleTheme(){
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('idsms-theme', next);
+    updateThemeBtn();
+  }
+  updateThemeBtn();
+
+  /* ── Mobile sidebar toggle ── */
+  function openSidebar(){
+    var sb = document.getElementById('sidebar');
+    var bd = document.getElementById('sb-backdrop');
+    sb.style.transform = 'translateX(0)';
+    bd.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar(){
+    var sb = document.getElementById('sidebar');
+    var bd = document.getElementById('sb-backdrop');
+    sb.style.transform = '';
+    bd.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  // Close sidebar on nav click (mobile UX)
+  document.querySelectorAll('#sidebar .sidebar-link').forEach(function(link){
+    link.addEventListener('click', function(){
+      if(window.innerWidth < 1024) closeSidebar();
+    });
+  });
+
+  /* ── Page-load progress bar ── */
+  (function(){
+    var bar = document.getElementById('_lpb');
+    var timer;
+    function start(){ clearTimeout(timer); bar.className='running'; }
+    function finish(){
+      bar.className='done';
+      timer = setTimeout(function(){ bar.className='hide'; setTimeout(function(){ bar.className=''; },300); },150);
+    }
+    document.addEventListener('click', function(e){
+      var a = e.target.closest('a[href]');
+      if(!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var href = a.getAttribute('href');
+      if(!href || href.startsWith('#') || href.startsWith('javascript') || href.startsWith('mailto')) return;
+      start();
+    });
+    document.addEventListener('submit', function(){ start(); });
+    window.addEventListener('pageshow', function(){ finish(); });
+    finish();
+  })();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

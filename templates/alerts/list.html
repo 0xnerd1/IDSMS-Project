@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}Clinical Alerts{% endblock %}
+{% block page_subtitle_content %}{{ total }} alert{{ 's' if total != 1 else '' }} total{% endblock %}
+
+{% block content %}
+
+<!-- Emergency banner -->
+{% set suicidal_count = alerts | selectattr('alert_type', 'eq', 'suicidal_ideation') | selectattr('status', 'eq', 'pending') | list | length %}
+{% if suicidal_count > 0 %}
+<div class="mb-4 rounded-xl overflow-hidden border-2 border-red-400 shadow-sm">
+  <div class="bg-red-600 px-4 py-3 flex items-start gap-3">
+    <i class="bi bi-exclamation-triangle-fill text-white text-xl animate-pulse flex-shrink-0 mt-0.5"></i>
+    <div>
+      <div class="text-white font-bold text-sm leading-snug">
+        {{ suicidal_count }} Active Suicidal Ideation Alert{{ 's' if suicidal_count != 1 else '' }} — Immediate Response Required
+      </div>
+      <div class="text-red-200 text-xs mt-0.5">These patients have indicated thoughts of self-harm. Take immediate action.</div>
+    </div>
+  </div>
+  <div class="bg-red-50 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+    {% for name, num in [('Rescue', '1122'), ('Emergency / Edhi', '115'), ('Umang Helpline', '0317-4288665'), ('Rozan Counseling', '(042) 35761999'), ('Fountain House', '(042) 35761999'), ('IPH Lahore', '(042) 99231443')] %}
+    <div class="flex items-center gap-2 px-3 py-2 bg-white rounded-lg border border-red-200 text-xs">
+      <i class="bi bi-telephone-fill text-red-500 flex-shrink-0"></i>
+      <span class="font-semibold text-slate-700">{{ name }}</span>
+      <span class="font-mono text-red-700 ml-auto font-bold whitespace-nowrap">{{ num }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Status filter tabs -->
+<div class="flex flex-wrap gap-2 mb-4">
+  {% for s, label in [('', 'All'), ('pending', 'Pending'), ('acknowledged', 'Acknowledged'), ('resolved', 'Resolved')] %}
+  <a href="?status={{ s }}"
+     class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
+       {% if status_filter == s %}bg-blue-600 text-white{% else %}bg-white text-slate-600 border border-slate-200 hover:bg-slate-50{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Alert cards -->
+<div class="space-y-3">
+  {% for alert in alerts %}
+  <div class="card overflow-hidden {% if alert.status == 'pending' %}border-l-4 border-l-red-400{% elif alert.status == 'acknowledged' %}border-l-4 border-l-yellow-400{% else %}border-l-4 border-l-green-400{% endif %}">
+    <div class="p-4">
+
+      <!-- TOP ROW: icon + name/uid + type badge + status badge -->
+      <div class="flex items-start gap-3">
+        <!-- Icon -->
+        <div class="flex-shrink-0 mt-0.5">
+          {% if alert.alert_type == 'suicidal_ideation' %}
+          <div class="w-9 h-9 bg-red-100 rounded-full flex items-center justify-center">
+            <i class="bi bi-exclamation-triangle-fill text-red-600 text-sm"></i>
+          </div>
+          {% else %}
+          <div class="w-9 h-9 bg-orange-100 rounded-full flex items-center justify-center">
+            <i class="bi bi-exclamation-circle text-orange-600 text-sm"></i>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Name + UID + type + status -->
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+            <span class="font-semibold text-slate-900 text-sm">{{ alert.patient_name }}</span>
+            <span class="text-xs text-blue-700 font-medium tracking-wide whitespace-nowrap">{{ alert.patient_uid }}</span>
+            {% if alert.alert_type == 'suicidal_ideation' %}
+            <span class="badge bg-red-100 text-red-800 font-semibold">Suicidal Ideation</span>
+            {% else %}
+            <span class="badge bg-orange-100 text-orange-800">High Score</span>
+            {% endif %}
+            <span class="badge ml-auto
+              {% if alert.status == 'pending' %}bg-red-100 text-red-800
+              {% elif alert.status == 'acknowledged' %}bg-yellow-100 text-yellow-800
+              {% else %}bg-green-100 text-green-800{% endif %}">
+              {{ alert.status.title() }}
+            </span>
+          </div>
+
+          <!-- Message -->
+          <p class="text-sm text-slate-600 leading-relaxed">{{ alert.message }}</p>
+
+          <!-- Meta -->
+          <div class="flex flex-wrap gap-x-4 gap-y-0.5 mt-2 text-xs text-slate-400">
+            <span><i class="bi bi-clock mr-1"></i>{{ alert.created_at[:16].replace('T', ' ') }}</span>
+            {% if alert.ack_by_name %}<span><i class="bi bi-person-check mr-1"></i>Acknowledged by {{ alert.ack_by_name }}</span>{% endif %}
+            {% if alert.res_by_name %}<span><i class="bi bi-check-circle mr-1"></i>Resolved by {{ alert.res_by_name }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS — full width row below content on mobile -->
+      {% if alert.status != 'resolved' %}
+      <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
+        {% if alert.status == 'pending' %}
+        <form method="POST" action="{{ url_for('alerts.acknowledge', alert_id=alert.id) }}" class="flex-1 sm:flex-none">
+          <button type="submit" class="w-full sm:w-auto btn-secondary btn-sm">
+            <i class="bi bi-check2"></i> Acknowledge
+          </button>
+        </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('alerts.resolve', alert_id=alert.id) }}" class="flex-1 sm:flex-none">
+          <button type="submit" class="w-full sm:w-auto btn-sm inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-green-100 hover:bg-green-200 text-green-800 font-medium rounded-lg transition-colors text-xs">
+            <i class="bi bi-check-circle"></i> Resolve
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+  {% else %}
+  <div class="card px-5 py-16 text-center text-slate-400">
+    <i class="bi bi-bell-slash text-3xl block mb-2"></i>
+    No alerts found
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total > per_page %}
+{% set pages = ((total - 1) // per_page) + 1 %}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+  <div class="flex flex-wrap gap-1">
+    {% for p in range(1, pages+1) %}
+    <a href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+       class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

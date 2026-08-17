@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Export Data{% endblock %}
+{% block page_title %}Export Data{% endblock %}
+{% block page_subtitle %}Download registry data in CSV or Excel format{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+  <!-- Patients -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <i class="bi bi-people-fill text-blue-600"></i>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-slate-800">Patient Registry</h3>
+        <p class="text-xs text-slate-400">All registered patients with demographics and latest scores</p>
+      </div>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-xs text-slate-500 mb-4">Fields: Patient ID, Name, Age, Gender, Contact, District, Latest PHQ-9, Severity, Assessment Count, Registered By, Date</p>
+      <div class="flex gap-2">
+        <a href="{{ url_for('export.export_patients') }}?fmt=csv"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-filetype-csv"></i> Download CSV
+        </a>
+        <a href="{{ url_for('export.export_patients') }}?fmt=xlsx"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-file-earmark-excel-fill"></i> Download Excel
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assessments -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <i class="bi bi-clipboard2-pulse-fill text-violet-600"></i>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-slate-800">PHQ-9 &amp; GAD-7 Assessments</h3>
+        <p class="text-xs text-slate-400">All screening records with individual question scores</p>
+      </div>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-xs text-slate-500 mb-4">Fields: Patient ID, Name, District, PHQ-9 Score, Severity, GAD-7 Score, Anxiety Level, All 9 Question Scores, Risk Factors, Assessed By, Date</p>
+      <div class="flex gap-2">
+        <a href="{{ url_for('export.export_assessments') }}?fmt=csv"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-filetype-csv"></i> Download CSV
+        </a>
+        <a href="{{ url_for('export.export_assessments') }}?fmt=xlsx"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-file-earmark-excel-fill"></i> Download Excel
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <i class="bi bi-bell-fill text-red-600"></i>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-slate-800">Clinical Alerts</h3>
+        <p class="text-xs text-slate-400">All alerts with status, acknowledgement and resolution details</p>
+      </div>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-xs text-slate-500 mb-4">Fields: Alert Type, Patient ID, Name, District, Message, Status, Created, Acknowledged By, Resolved By</p>
+      <div class="flex gap-2">
+        <a href="{{ url_for('export.export_alerts') }}?fmt=csv"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-filetype-csv"></i> Download CSV
+        </a>
+        <a href="{{ url_for('export.export_alerts') }}?fmt=xlsx"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-file-earmark-excel-fill"></i> Download Excel
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follow-ups -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-9 h-9 bg-teal-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <i class="bi bi-calendar-check-fill text-teal-600"></i>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-slate-800">Follow-ups &amp; Appointments</h3>
+        <p class="text-xs text-slate-400">All scheduled, completed, and missed follow-up visits</p>
+      </div>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-xs text-slate-500 mb-4">Fields: Patient ID, Name, District, Type, Scheduled Date, Status, Notes, Completed At, Scheduled By</p>
+      <div class="flex gap-2">
+        <a href="{{ url_for('export.export_followups') }}?fmt=csv"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-filetype-csv"></i> Download CSV
+        </a>
+        <a href="{{ url_for('export.export_followups') }}?fmt=xlsx"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors">
+          <i class="bi bi-file-earmark-excel-fill"></i> Download Excel
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Info note -->
+<div class="mt-5 flex items-start gap-3 px-5 py-4 bg-blue-50 border border-blue-200 rounded-xl">
+  <i class="bi bi-shield-lock-fill text-blue-500 text-lg flex-shrink-0 mt-0.5"></i>
+  <div>
+    <p class="text-sm font-medium text-blue-900">Confidential Data</p>
+    <p class="text-xs text-blue-700 mt-0.5">Exported files contain protected health information. Handle according to IPH data governance policy. All exports are logged in the audit trail.</p>
+  </div>
+</div>
+
+{% endblock %}

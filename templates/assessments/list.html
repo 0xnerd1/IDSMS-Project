@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Assessments{% endblock %}
+{% block page_title %}PHQ-9 Assessments{% endblock %}
+{% block page_subtitle_content %}{{ total }} assessment{{ 's' if total != 1 else '' }} on record{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('assessments.new_assessment') }}" class="btn-primary">
+  <i class="bi bi-plus-lg"></i> <span class="hidden sm:inline">New Assessment</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter -->
+<div class="card mb-4 p-4">
+  <form method="GET" class="flex flex-wrap gap-2 items-end">
+    <div class="flex-1 min-w-0">
+      <label class="form-label">Filter by Severity</label>
+      <select name="severity" class="form-select">
+        <option value="">All severities</option>
+        {% for key in severity_keys %}
+        <option value="{{ key }}" {% if severity_filter == key %}selected{% endif %}>{{ severity_display[key] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-primary">Filter</button>
+    {% if severity_filter %}
+    <a href="{{ url_for('assessments.list_assessments') }}" class="btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- ── MOBILE card list ── -->
+<div class="sm:hidden space-y-3">
+  {% for a in assessments %}
+  <div class="card p-4 border-l-4 {{ severity_badge.get(a.severity, 'border-l-slate-300') | replace('bg-','border-l-') | replace(' text-','') | replace('-','') }}">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="min-w-0">
+        <div class="font-semibold text-slate-900 text-sm truncate">{{ a.patient_name }}</div>
+        <div class="text-xs text-blue-700 font-medium tracking-wide">{{ a.patient_uid }}</div>
+      </div>
+      <a href="{{ url_for('assessments.detail', assessment_id=a.id) }}" class="btn-secondary btn-sm flex-shrink-0">View</a>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 mt-1">
+      <span class="text-slate-400 text-xs"><i class="bi bi-calendar3 mr-1"></i>{{ a.assessed_at[:10] }}</span>
+      <span class="font-bold text-slate-800 text-sm">{{ a.total_score }}/27</span>
+      <span class="badge {{ severity_badge.get(a.severity, 'bg-slate-100 text-slate-700') }}">
+        {{ severity_display.get(a.severity, a.severity) }}
+      </span>
+      {% if a.q9 > 0 %}
+      <span class="badge bg-red-100 text-red-800 font-semibold">
+        <i class="bi bi-exclamation-triangle-fill mr-1"></i>Q9: {{ a.q9 }}
+      </span>
+      {% endif %}
+    </div>
+    {% if a.assessor %}
+    <div class="text-xs text-slate-400 mt-1.5"><i class="bi bi-person mr-1"></i>{{ a.assessor }}</div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card px-5 py-12 text-center text-slate-400">
+    <i class="bi bi-clipboard2 text-3xl block mb-2"></i>No assessments found
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── DESKTOP table ── -->
+<div class="card hidden sm:block">
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="table-header">Patient</th>
+          <th class="table-header">Date</th>
+          <th class="table-header">Score</th>
+          <th class="table-header">Severity</th>
+          <th class="table-header">Q9</th>
+          <th class="table-header">Assessed By</th>
+          <th class="table-header"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for a in assessments %}
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="table-cell">
+            <div class="font-medium text-slate-900">{{ a.patient_name }}</div>
+            <div class="text-xs text-blue-700 font-medium tracking-wide">{{ a.patient_uid }}</div>
+          </td>
+          <td class="table-cell text-slate-500">{{ a.assessed_at[:10] }}</td>
+          <td class="table-cell font-bold text-slate-900">{{ a.total_score }}/27</td>
+          <td class="table-cell">
+            <span class="badge {{ severity_badge.get(a.severity, 'bg-slate-100 text-slate-700') }}">
+              {{ severity_display.get(a.severity, a.severity) }}
+            </span>
+          </td>
+          <td class="table-cell">
+            {% if a.q9 > 0 %}
+            <span class="badge bg-red-100 text-red-800 font-semibold">
+              <i class="bi bi-exclamation-triangle-fill mr-1"></i>{{ a.q9 }}
+            </span>
+            {% else %}
+            <span class="text-slate-400">0</span>
+            {% endif %}
+          </td>
+          <td class="table-cell text-slate-500">{{ a.assessor or '—' }}</td>
+          <td class="table-cell">
+            <a href="{{ url_for('assessments.detail', assessment_id=a.id) }}" class="btn-secondary btn-sm">View</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="px-4 py-12 text-center text-slate-400">
+            <i class="bi bi-clipboard2 text-3xl block mb-2"></i>No assessments found
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > per_page %}
+  {% set pages = ((total - 1) // per_page) + 1 %}
+  <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+    <div class="flex flex-wrap gap-1">
+      {% for p in range(1, pages+1) %}
+      <a href="?page={{ p }}{% if severity_filter %}&severity={{ severity_filter }}{% endif %}"
+        class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Mobile pagination -->
+{% if total > per_page %}
+{% set pages = ((total - 1) // per_page) + 1 %}
+<div class="sm:hidden mt-4 flex flex-wrap items-center justify-between gap-2">
+  <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+  <div class="flex flex-wrap gap-1">
+    {% for p in range(1, pages+1) %}
+    <a href="?page={{ p }}{% if severity_filter %}&severity={{ severity_filter }}{% endif %}"
+      class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

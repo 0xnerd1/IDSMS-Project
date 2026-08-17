@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% if facility %}Edit Facility{% else %}Add Facility{% endif %}{% endblock %}
+{% block page_title %}{% if facility %}Edit Facility{% else %}Add Facility{% endif %}{% endblock %}
+{% block page_subtitle_content %}{% if facility %}Update facility details{% else %}Register a new healthcare facility{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+  <div class="card p-6">
+    <form method="POST" class="space-y-5">
+      <div>
+        <label class="form-label">Facility Name <span class="text-red-500">*</span></label>
+        <input type="text" name="name" value="{{ form.get('name', '') if form else '' }}" required
+          class="form-input" placeholder="e.g. Services Hospital Lahore">
+      </div>
+      <div>
+        <label class="form-label">Facility Type <span class="text-red-500">*</span></label>
+        <select name="type" class="form-select" required>
+          <option value="">Select type...</option>
+          {% for t in ['Hospital', 'Psychiatric Centre', 'BHU', 'Public Health', 'Clinic', 'Other'] %}
+          <option value="{{ t }}" {% if form and form.get('type') == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Address</label>
+        <input type="text" name="address" value="{{ form.get('address', '') if form else '' }}"
+          class="form-input" placeholder="Facility address">
+      </div>
+      <div>
+        <label class="form-label">Contact Number</label>
+        <input type="text" name="contact" value="{{ form.get('contact', '') if form else '' }}"
+          class="form-input" placeholder="e.g. 042-9920XXXX">
+      </div>
+      <div class="flex gap-3 pt-2 border-t border-slate-100">
+        <button type="submit" class="btn-primary"><i class="bi bi-check-lg"></i> {% if facility %}Save Changes{% else %}Add Facility{% endif %}</button>
+        <a href="{{ url_for('facilities.list_facilities') }}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

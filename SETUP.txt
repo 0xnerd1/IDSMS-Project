@@ -1,0 +1,316 @@
+============================================================
+  IDSMS — Integrated Depression Screening & Management System
+  Institute of Public Health, Lahore
+  Local Setup Guide  |  Version 1.0
+============================================================
+
+
+------------------------------------------------------------
+  REQUIREMENTS
+------------------------------------------------------------
+  Python 3.10 or newer  →  https://python.org/downloads
+  (During Windows install, tick "Add Python to PATH")
+
+
+------------------------------------------------------------
+  FIRST-TIME SETUP  (run these commands once, in order)
+------------------------------------------------------------
+
+  Windows (Command Prompt):
+  ─────────────────────────
+  cd path\to\flask-app
+  python -m venv venv
+  venv\Scripts\activate
+  pip install -r requirements.txt
+  python run.py
+
+  Mac / Linux (Terminal):
+  ───────────────────────
+  cd path/to/flask-app
+  python3 -m venv venv
+  source venv/bin/activate
+  pip install -r requirements.txt
+  python run.py
+
+
+------------------------------------------------------------
+  STARTING THE APP (every time after the first setup)
+------------------------------------------------------------
+
+  Windows:   venv\Scripts\activate  →  python run.py
+  Mac/Linux: source venv/bin/activate  →  python run.py
+
+  Then open in browser:  http://127.0.0.1:5000
+
+
+------------------------------------------------------------
+  HOW THE DATABASE IS CREATED & DATA IS STORED
+------------------------------------------------------------
+
+  IDSMS uses SQLite — a single file database with NO separate
+  server required. Everything is stored in one file:
+
+      flask-app/instance/idsms.db
+
+  What happens on first run (python run.py):
+  ───────────────────────────────────────────
+  1. The app checks if  instance/idsms.db  exists.
+     If not, it creates the folder and the file automatically.
+
+  2. All 8 database tables are created (if they don't exist):
+       users         — Staff and patient accounts
+       patients      — Patient health records (IPH-YYYY-NNNN IDs)
+       assessments   — PHQ-9 and GAD-7 screening results
+       alerts        — Auto-generated clinical alerts
+       referrals     — Patient referrals to facilities
+       followups     — Scheduled follow-up appointments
+       facilities    — Mental health facility directory
+       audit_logs    — Full action history for every user
+
+  3. The database is seeded with demo data:
+       6 staff accounts  (admin, clinicians, LHWs, data entry)
+       30 sample patients across Lahore districts
+       PHQ-9 + GAD-7 assessments for all 30 patients
+       Alerts, referrals, and follow-ups linked to assessments
+       10 real Lahore mental health facilities with GPS coordinates
+
+  NOTE: Seeding runs ONLY once. On every subsequent restart
+  the app checks if users already exist — if yes, it skips
+  seeding completely so no real data is ever overwritten.
+
+  What happens when someone registers:
+  ─────────────────────────────────────
+  - Their name, email, and role are saved to the  users  table
+  - Their password is NEVER stored in plain text — only a
+    bcrypt hash (encrypted irreversible fingerprint) is saved
+  - If registering as a Patient, a linked record is also
+    created in the  patients  table automatically
+
+  What happens when someone logs in:
+  ────────────────────────────────────
+  - The entered password is hashed and compared against the
+    stored hash — if it matches, the session is created
+  - Every login and logout is written to  audit_logs
+  - Sessions are cookie-based (Flask-Login, HttpOnly, SameSite)
+
+  Database location summary:
+  ───────────────────────────
+    flask-app/
+    └── instance/
+        └── idsms.db   ←  ALL data lives here (single file)
+
+  You can open  idsms.db  with DB Browser for SQLite
+  (free tool: https://sqlitebrowser.org) to inspect tables.
+
+
+------------------------------------------------------------
+  DEMO CREDENTIALS
+------------------------------------------------------------
+
+  Role          Email                        Password
+  ──────────────────────────────────────────────────────
+  Admin         admin@iph.gov.pk             Admin@123
+  Clinician     ali.hassan@iph.gov.pk        Clinic@123
+  LHW           fatima.bibi@iph.gov.pk       LHW@12345
+  Data Entry    usman.raza@iph.gov.pk        Data@1234
+
+  Patients can self-register at:  http://127.0.0.1:5000/register
+
+
+------------------------------------------------------------
+  ROLE PERMISSIONS SUMMARY
+------------------------------------------------------------
+
+  Admin
+    - Full access to all features and data
+    - Manage user accounts (create, activate/deactivate)
+    - Manage facilities and system configuration
+    - View complete audit logs and reports
+    - Export all data in CSV / Excel format
+
+  Clinician
+    - View and create PHQ-9 + GAD-7 assessments
+    - Manage patient records and clinical notes
+    - Acknowledge and resolve clinical alerts
+    - Create and track patient referrals
+    - Schedule and manage follow-up appointments
+    - View analytics and clinical reports
+
+  LHW (Lady Health Worker)
+    - Register new patients in the field
+    - Conduct PHQ-9 screening assessments
+    - View and schedule follow-up appointments
+    - Export patient data in CSV / Excel format
+
+  Data Entry
+    - Enter and edit patient records
+    - Enter assessment data on behalf of clinicians
+    - View patient list and assessment history
+    - Export data in CSV / Excel format
+
+  Patient (Self-Service)
+    - Self-register at /register
+    - View own health record and PHQ-9 history
+    - View upcoming follow-up appointments
+    - Find nearby mental health facilities
+
+
+------------------------------------------------------------
+  DATABASE MANAGEMENT
+------------------------------------------------------------
+
+  View database (recommended tool):
+    Download DB Browser for SQLite:  https://sqlitebrowser.org
+    Open file:  flask-app/instance/idsms.db
+
+  Reset to fresh demo data:
+    1. Stop the running app (Ctrl + C)
+    2. Delete the  instance/  folder
+    3. Run:  python run.py
+    The database rebuilds and re-seeds automatically.
+
+  Backup your data:
+    Simply copy  instance/idsms.db  to a safe location.
+    To restore, copy it back and restart the app.
+
+  Migration:
+    The app runs automatic migrations on every start.
+    New columns are added to existing tables without data loss.
+    You do NOT need to manually run any migration commands.
+
+
+------------------------------------------------------------
+  PROJECT FILE STRUCTURE
+------------------------------------------------------------
+
+  flask-app/
+  │
+  ├── run.py                  ← Entry point — run this to start
+  ├── app.py                  ← Flask application factory
+  ├── models.py               ← User model (Flask-Login)
+  ├── db.py                   ← SQLite schema, connections, migrations
+  ├── seed.py                 ← Demo data seeder (runs once)
+  ├── audit.py                ← Audit log helper
+  ├── phq9.py                 ← PHQ-9 & GAD-7 scoring logic
+  ├── config.py               ← App configuration
+  │
+  ├── blueprints/             ← Route handlers (one file per feature)
+  │   ├── auth.py             ← Login, logout, register
+  │   ├── dashboard.py        ← Role-specific dashboards
+  │   ├── patients.py         ← Patient CRUD
+  │   ├── assessments.py      ← PHQ-9 + GAD-7 assessment CRUD
+  │   ├── alerts.py           ← Clinical alert management
+  │   ├── followups.py        ← Follow-up scheduling
+  │   ├── referrals.py        ← Referral management
+  │   ├── facilities.py       ← Facility directory CRUD
+  │   ├── reports.py          ← Analytics charts and reports
+  │   ├── export.py           ← CSV / Excel data export
+  │   ├── users.py            ← User management (Admin only)
+  │   ├── profile.py          ← User profile and settings
+  │   └── audit_logs.py       ← Audit log viewer (Admin only)
+  │
+  ├── templates/              ← Jinja2 HTML templates
+  │   ├── base.html           ← Master layout (sidebar, nav)
+  │   ├── login.html          ← Standalone login page
+  │   ├── register.html       ← Self-registration page
+  │   ├── dashboard.html      ← Role-specific dashboard
+  │   ├── alerts/
+  │   ├── assessments/
+  │   ├── audit/
+  │   ├── export/
+  │   ├── facilities/
+  │   ├── followups/
+  │   ├── patients/
+  │   ├── profile/
+  │   ├── referrals/
+  │   ├── reports/
+  │   └── users/
+  │
+  ├── static/                 ← Static assets (CSS, JS, images)
+  │
+  ├── instance/               ← Auto-created on first run
+  │   └── idsms.db            ← SQLite database (ALL your data)
+  │
+  ├── requirements.txt        ← Python packages to install
+  ├── SETUP.txt               ← This file
+  └── IDSMS_Project_Report.md ← Full project report
+
+
+------------------------------------------------------------
+  CONFIGURATION NOTES
+------------------------------------------------------------
+
+  config.py
+    - SECRET_KEY      : auto-generated on first run
+    - DATABASE path   : instance/idsms.db
+    - DEBUG           : False (set to True for development)
+    - SESSION_COOKIE  : HttpOnly, SameSite=Lax
+
+  db.py
+    - CREATE TABLE IF NOT EXISTS (safe to re-run)
+    - migrate_db() adds new columns without dropping data
+    - WAL journal mode + foreign key enforcement enabled
+
+  requirements.txt packages:
+    - Flask 2.3+          Web framework
+    - Flask-Login         Session management
+    - bcrypt              Password hashing
+    - openpyxl            Excel export
+
+
+------------------------------------------------------------
+  TROUBLESHOOTING
+------------------------------------------------------------
+
+  "Module not found" error
+    → Make sure you activated the virtual environment first
+    → Re-run:  pip install -r requirements.txt
+
+  "Address already in use" error
+    → Another program is using port 5000
+    → Stop the other program, or set a different port:
+      Windows:   set PORT=8080 && python run.py
+      Mac/Linux: PORT=8080 python run.py
+      Then open:  http://127.0.0.1:8080
+
+  "Permission denied" on instance/ folder
+    → Run your terminal as Administrator (Windows)
+    → Or use: sudo python run.py (Mac/Linux, not recommended)
+
+  White screen / 500 error on first run
+    → Delete the  instance/  folder and restart
+
+  Login not working with demo credentials
+    → The database may have been reset; demo data is only
+      seeded when the users table is EMPTY
+    → Delete  instance/idsms.db  and restart to re-seed
+
+
+------------------------------------------------------------
+  REPLIT-SPECIFIC FILES  (NOT needed for local setup)
+------------------------------------------------------------
+
+  The following files/folders are only used by the Replit
+  platform and can be IGNORED when running locally.
+  You only need the  flask-app/  folder.
+
+  File / Folder           Why it exists
+  ─────────────────────────────────────────────────────────
+  .replit                 Replit workflow & port config
+  replit.md               Replit agent memory notes
+  pnpm-workspace.yaml     Node.js monorepo config (Replit)
+  package.json            Node.js packages (Replit tooling)
+  pnpm-lock.yaml          Node.js lockfile
+  pyproject.toml          Python env config for Replit
+  uv.lock                 Python lockfile for Replit
+  tsconfig.json           TypeScript config (Replit tooling)
+  main.py                 Replit-specific entry shim
+  node_modules/           Node packages (Replit only)
+  artifacts/              Replit artifact routing config
+  scripts/                Replit post-merge automation
+  .local/                 Replit agent skill definitions
+
+============================================================
+  IDSMS v1.0  |  Institute of Public Health, Lahore
+  Confidential Clinical System  |  Not for public distribution
+============================================================

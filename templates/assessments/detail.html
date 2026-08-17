@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+{% block title %}Assessment — {{ assessment.patient_name }}{% endblock %}
+{% block page_title %}Clinical Assessment Report{% endblock %}
+{% block page_subtitle %}{{ assessment.patient_name }} ({{ assessment.patient_uid }}) &middot; {{ assessment.assessed_at[:10] }}{% endblock %}
+
+{% block content %}
+
+<!-- Back link + Actions -->
+<div class="flex items-center justify-between mb-5">
+  <a href="{{ url_for('patients.detail', patient_id=assessment.patient_id) }}" class="flex items-center gap-2 text-sm text-slate-600 hover:text-blue-600 transition-colors font-medium">
+    <i class="bi bi-arrow-left"></i> Back to Patient Record
+  </a>
+  <a href="{{ url_for('assessments.new_assessment') }}?patient_id={{ assessment.patient_id }}" class="btn-primary">
+    <i class="bi bi-clipboard2-plus-fill"></i> New Assessment
+  </a>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCORE SUMMARY CARDS                                          -->
+<!-- ============================================================ -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+
+  <!-- PHQ-9 Card -->
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">PHQ-9 Depression</div>
+        <div class="text-xs text-slate-400">Score out of 27</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+        <i class="bi bi-clipboard2-pulse-fill text-blue-600"></i>
+      </div>
+    </div>
+    <div class="flex items-end gap-2 mb-2">
+      <span class="text-4xl font-bold text-slate-900">{{ assessment.total_score }}</span>
+      <span class="text-lg text-slate-400 mb-1">/27</span>
+    </div>
+    <span class="badge {{ severity_badge.get(assessment.severity, 'bg-slate-100 text-slate-700') }} text-xs">
+      {{ severity_display.get(assessment.severity, assessment.severity) }}
+    </span>
+    <div class="mt-3 bg-slate-100 rounded-full h-2">
+      <div class="h-2 rounded-full transition-all
+        {% if assessment.severity == 'minimal' %}bg-green-500
+        {% elif assessment.severity == 'mild' %}bg-yellow-500
+        {% elif assessment.severity == 'moderate' %}bg-orange-500
+        {% else %}bg-red-500{% endif %}"
+        style="width: {{ (assessment.total_score / 27 * 100)|int }}%"></div>
+    </div>
+  </div>
+
+  <!-- GAD-7 Card -->
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">GAD-7 Anxiety</div>
+        <div class="text-xs text-slate-400">Score out of 21</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center">
+        <i class="bi bi-heart-pulse-fill text-violet-600"></i>
+      </div>
+    </div>
+    <div class="flex items-end gap-2 mb-2">
+      <span class="text-4xl font-bold text-slate-900">{{ assessment.gad7_score or 0 }}</span>
+      <span class="text-lg text-slate-400 mb-1">/21</span>
+    </div>
+    <span class="badge {{ gad7_severity_badge.get(assessment.anxiety_severity or 'minimal', 'bg-slate-100 text-slate-700') }} text-xs">
+      {{ gad7_severity_display.get(assessment.anxiety_severity or 'minimal', 'Minimal Anxiety') }}
+    </span>
+    <div class="mt-3 bg-slate-100 rounded-full h-2">
+      <div class="h-2 rounded-full transition-all
+        {% set gs = assessment.gad7_score or 0 %}
+        {% if gs <= 4 %}bg-green-500{% elif gs <= 9 %}bg-yellow-500{% elif gs <= 14 %}bg-orange-500{% else %}bg-red-500{% endif %}"
+        style="width: {{ ((assessment.gad7_score or 0) / 21 * 100)|int }}%"></div>
+    </div>
+  </div>
+
+  <!-- Functional + Info -->
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Assessment Details</div>
+    <div class="space-y-2.5">
+      <div class="flex justify-between items-center text-xs">
+        <span class="text-slate-500">Assessed by</span>
+        <span class="font-medium text-slate-800">{{ assessment.assessor or 'Unknown' }}</span>
+      </div>
+      <div class="flex justify-between items-center text-xs">
+        <span class="text-slate-500">Date</span>
+        <span class="font-medium text-slate-800">{{ assessment.assessed_at[:10] }}</span>
+      </div>
+      <div class="flex justify-between items-center text-xs">
+        <span class="text-slate-500">Functional Impact</span>
+        <span class="font-medium
+          {% set fi = assessment.functional_impairment or 0 %}
+          {% if fi == 0 %}text-green-700{% elif fi == 1 %}text-yellow-700{% elif fi == 2 %}text-orange-700{% else %}text-red-700{% endif %}">
+          {% if assessment.functional_impairment == 0 %}Not difficult
+          {% elif assessment.functional_impairment == 1 %}Somewhat difficult
+          {% elif assessment.functional_impairment == 2 %}Very difficult
+          {% else %}Extremely difficult{% endif %}
+        </span>
+      </div>
+      <div class="flex justify-between items-center text-xs">
+        <span class="text-slate-500">Q9 Suicidal Ideation</span>
+        {% if assessment.q9 > 0 %}
+        <span class="font-bold text-red-600 flex items-center gap-1">
+          <i class="bi bi-exclamation-triangle-fill"></i> Score {{ assessment.q9 }}
+        </span>
+        {% else %}
+        <span class="text-green-700 font-medium">Not endorsed (0)</span>
+        {% endif %}
+      </div>
+      <div class="flex justify-between items-center text-xs">
+        <span class="text-slate-500">District</span>
+        <span class="font-medium text-slate-800">{{ assessment.district or '—' }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Suicidal Ideation Warning Banner -->
+{% if assessment.q9 > 0 %}
+<div class="bg-red-50 border border-red-300 rounded-xl px-5 py-4 mb-5 flex items-start gap-4">
+  <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+    <i class="bi bi-exclamation-triangle-fill text-red-600 text-lg"></i>
+  </div>
+  <div>
+    <h3 class="font-bold text-red-800 text-sm">Suicidal Ideation Indicated — Immediate Clinical Review Required</h3>
+    <p class="text-red-700 text-xs mt-1">
+      Patient endorsed Question 9 (Q9 = {{ assessment.q9 }}). Immediate assessment and safety planning required.
+      Follow IPH crisis intervention protocol and do not leave patient unsupervised.
+    </p>
+  </div>
+</div>
+{% endif %}
+
+<!-- ============================================================ -->
+<!-- QUESTION RESPONSES (2 columns: PHQ-9 + GAD-7)               -->
+<!-- ============================================================ -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+
+  <!-- PHQ-9 Responses -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="px-5 py-3 bg-blue-50 border-b border-blue-100 flex items-center gap-2">
+      <i class="bi bi-clipboard2-pulse text-blue-600"></i>
+      <h3 class="text-sm font-semibold text-blue-900">PHQ-9 Responses</h3>
+      <span class="ml-auto text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">{{ assessment.total_score }}/27</span>
+    </div>
+    <div class="divide-y divide-slate-50">
+      {% for i, question in questions|enumerate(1) %}
+      {% set score = assessment['q' ~ i] %}
+      <div class="px-4 py-3 flex items-center gap-3">
+        <span class="w-6 h-6 flex-shrink-0 rounded-full text-xs font-bold flex items-center justify-center
+          {% if score == 0 %}bg-green-100 text-green-700
+          {% elif score == 1 %}bg-yellow-100 text-yellow-700
+          {% elif score == 2 %}bg-orange-100 text-orange-700
+          {% else %}bg-red-100 text-red-700{% endif %}">{{ score }}</span>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs text-slate-700 truncate">Q{{ i }}. {{ question[:55] }}{% if question|length > 55 %}…{% endif %}</p>
+          <p class="text-xs text-slate-400">
+            {% if score == 0 %}Not at all{% elif score == 1 %}Several days{% elif score == 2 %}More than half the days{% else %}Nearly every day{% endif %}
+          </p>
+        </div>
+        <div class="w-16 flex-shrink-0">
+          <div class="bg-slate-100 rounded-full h-1.5">
+            <div class="h-1.5 rounded-full {% if score==0 %}bg-green-400{% elif score==1 %}bg-yellow-400{% elif score==2 %}bg-orange-400{% else %}bg-red-500{% endif %}"
+              style="width:{{ (score/3*100)|int }}%"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- GAD-7 Responses -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="px-5 py-3 bg-violet-50 border-b border-violet-100 flex items-center gap-2">
+      <i class="bi bi-heart-pulse text-violet-600"></i>
+      <h3 class="text-sm font-semibold text-violet-900">GAD-7 Responses</h3>
+      <span class="ml-auto text-xs font-bold text-violet-700 bg-violet-100 px-2 py-0.5 rounded-full">{{ assessment.gad7_score or 0 }}/21</span>
+    </div>
+    <div class="divide-y divide-slate-50">
+      {% for i, question in gad7_questions|enumerate(1) %}
+      {% set score = assessment['gad7_q' ~ i] or 0 %}
+      <div class="px-4 py-3 flex items-center gap-3">
+        <span class="w-6 h-6 flex-shrink-0 rounded-full text-xs font-bold flex items-center justify-center
+          {% if score == 0 %}bg-green-100 text-green-700
+          {% elif score == 1 %}bg-yellow-100 text-yellow-700
+          {% elif score == 2 %}bg-orange-100 text-orange-700
+          {% else %}bg-red-100 text-red-700{% endif %}">{{ score }}</span>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs text-slate-700 truncate">G{{ i }}. {{ question[:55] }}{% if question|length > 55 %}…{% endif %}</p>
+          <p class="text-xs text-slate-400">
+            {% if score == 0 %}Not at all{% elif score == 1 %}Several days{% elif score == 2 %}More than half the days{% else %}Nearly every day{% endif %}
+          </p>
+        </div>
+        <div class="w-16 flex-shrink-0">
+          <div class="bg-slate-100 rounded-full h-1.5">
+            <div class="h-1.5 rounded-full {% if score==0 %}bg-green-400{% elif score==1 %}bg-yellow-400{% elif score==2 %}bg-orange-400{% else %}bg-red-500{% endif %}"
+              style="width:{{ (score/3*100)|int }}%"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      <!-- Functional -->
+      <div class="px-4 py-3 flex items-center gap-3 bg-violet-50/30">
+        <span class="w-6 h-6 flex-shrink-0 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center">F</span>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs text-slate-700">Functional Impairment</p>
+          <p class="text-xs font-medium
+            {% set fi = assessment.functional_impairment or 0 %}
+            {% if fi == 0 %}text-green-600{% elif fi == 1 %}text-yellow-600{% elif fi == 2 %}text-orange-600{% else %}text-red-600{% endif %}">
+            {% if assessment.functional_impairment == 0 %}Not difficult at all
+            {% elif assessment.functional_impairment == 1 %}Somewhat difficult
+            {% elif assessment.functional_impairment == 2 %}Very difficult
+            {% else %}Extremely difficult{% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- RISK FACTORS                                                  -->
+<!-- ============================================================ -->
+{% if assessment.sleep_hours or assessment.physical_activity or assessment.social_support or assessment.life_events or assessment.substance_use %}
+<div class="bg-white rounded-xl shadow-sm border border-slate-100 mb-5">
+  <div class="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
+    <i class="bi bi-shield-exclamation text-emerald-600"></i>
+    <h3 class="text-sm font-semibold text-slate-700">Risk Factor Profile</h3>
+  </div>
+  <div class="p-5 grid grid-cols-2 sm:grid-cols-3 gap-4">
+    {% if assessment.sleep_hours %}
+    <div class="flex items-start gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-blue-50 flex-shrink-0 flex items-center justify-center">
+        <i class="bi bi-moon-stars-fill text-blue-500 text-xs"></i>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Sleep</div>
+        <div class="text-sm text-slate-800 font-medium">{{ assessment.sleep_hours }}</div>
+      </div>
+    </div>
+    {% endif %}
+    {% if assessment.physical_activity %}
+    <div class="flex items-start gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-emerald-50 flex-shrink-0 flex items-center justify-center">
+        <i class="bi bi-activity text-emerald-500 text-xs"></i>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Activity</div>
+        <div class="text-sm text-slate-800 font-medium">{{ assessment.physical_activity }}</div>
+      </div>
+    </div>
+    {% endif %}
+    {% if assessment.social_support %}
+    <div class="flex items-start gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-violet-50 flex-shrink-0 flex items-center justify-center">
+        <i class="bi bi-people-fill text-violet-500 text-xs"></i>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Support</div>
+        <div class="text-sm text-slate-800 font-medium">{{ assessment.social_support }}</div>
+      </div>
+    </div>
+    {% endif %}
+    {% if assessment.substance_use %}
+    <div class="flex items-start gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-orange-50 flex-shrink-0 flex items-center justify-center">
+        <i class="bi bi-exclamation-diamond-fill text-orange-500 text-xs"></i>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Substance Use</div>
+        <div class="text-sm text-slate-800 font-medium">{{ assessment.substance_use }}</div>
+      </div>
+    </div>
+    {% endif %}
+    {% if assessment.life_events %}
+    <div class="flex items-start gap-2.5 sm:col-span-2">
+      <div class="w-8 h-8 rounded-lg bg-amber-50 flex-shrink-0 flex items-center justify-center">
+        <i class="bi bi-lightning-fill text-amber-500 text-xs"></i>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Life Events</div>
+        <div class="text-sm text-slate-800 font-medium">{{ assessment.life_events }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ============================================================ -->
+<!-- NEARBY FACILITIES                                             -->
+<!-- ============================================================ -->
+{% if nearby_facilities %}
+<div class="bg-white rounded-xl shadow-sm border border-slate-100 mb-5">
+  <div class="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
+    <i class="bi bi-hospital-fill text-teal-600"></i>
+    <h3 class="text-sm font-semibold text-slate-700">Nearest Mental Health Facilities</h3>
+    <span class="ml-auto text-xs text-slate-400">Based on patient's registered location ({{ assessment.district }})</span>
+  </div>
+  <div class="divide-y divide-slate-100">
+    {% for dist_km, f in nearby_facilities %}
+    <div class="px-5 py-3.5 flex items-start gap-3">
+      <div class="w-9 h-9 rounded-lg bg-teal-50 flex-shrink-0 flex items-center justify-center">
+        <i class="bi bi-{% if 'Psychiatric' in f.type or 'Mental' in f.type %}brain{% elif 'BHU' in f.type %}house-heart{% else %}hospital{% endif %} text-teal-600 text-sm"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold text-slate-900">{{ f.name }}</span>
+          <span class="text-xs px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-medium">{{ f.type }}</span>
+        </div>
+        {% if f.speciality %}
+        <div class="text-xs text-teal-700 mt-0.5">{{ f.speciality }}</div>
+        {% endif %}
+        <div class="flex items-center gap-3 mt-1 text-xs text-slate-400">
+          {% if f.address %}<span><i class="bi bi-geo-alt"></i> {{ f.address }}</span>{% endif %}
+          {% if f.contact %}<span><i class="bi bi-telephone"></i> {{ f.contact }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="flex-shrink-0 text-right">
+        <div class="text-lg font-bold {% if dist_km < 5 %}text-emerald-600{% elif dist_km < 15 %}text-amber-600{% else %}text-slate-500{% endif %}">
+          {{ dist_km }} km
+        </div>
+        <div class="text-xs text-slate-400">distance</div>
+        {% if dist_km < 5 %}
+        <span class="text-xs text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-medium">Nearest</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-xs text-slate-400">
+    <i class="bi bi-info-circle"></i>
+    Distances are approximate straight-line distances from patient's registered district. Actual travel distance may differ.
+  </div>
+</div>
+{% elif not assessment.district %}
+<div class="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 mb-5 flex items-center gap-3">
+  <i class="bi bi-geo-alt text-amber-600 text-lg"></i>
+  <div>
+    <p class="text-sm font-medium text-amber-800">Location not recorded for this patient</p>
+    <p class="text-xs text-amber-600 mt-0.5">
+      <a href="{{ url_for('patients.edit_patient', patient_id=assessment.patient_id) }}" class="underline hover:no-underline">Update patient record</a>
+      with district and GPS coordinates to see nearest facility suggestions.
+    </p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Clinical Notes -->
+{% if assessment.notes %}
+<div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 mb-5">
+  <div class="flex items-center gap-2 mb-2">
+    <i class="bi bi-journal-text text-slate-400"></i>
+    <h3 class="text-sm font-semibold text-slate-700">Clinical Notes</h3>
+  </div>
+  <p class="text-sm text-slate-600 leading-relaxed">{{ assessment.notes }}</p>
+</div>
+{% endif %}
+
+<!-- ============================================================ -->
+<!-- EMERGENCY RESOURCES (shown for moderate–severe cases)        -->
+<!-- ============================================================ -->
+{% if assessment.severity in ('moderately_severe', 'severe') or (assessment.q9 and assessment.q9 > 0) %}
+<div class="mb-5 rounded-xl border-2 border-red-300 bg-red-50 overflow-hidden">
+  <div class="flex items-center gap-3 px-5 py-3 bg-red-600">
+    <i class="bi bi-exclamation-triangle-fill text-white text-lg"></i>
+    <div>
+      <div class="text-white font-bold text-sm">Urgent: High-Risk Case — Immediate Action Required</div>
+      <div class="text-red-200 text-xs">PHQ-9 severity: <strong>{{ assessment.severity | replace('_', ' ') | title }}</strong> &middot; Contact emergency services or a specialist immediately if patient is in danger.</div>
+    </div>
+  </div>
+
+  <div class="px-5 py-4">
+    <!-- Emergency Numbers -->
+    <h4 class="text-xs font-bold text-red-800 uppercase tracking-wide mb-3 flex items-center gap-1.5">
+      <i class="bi bi-telephone-fill"></i> Emergency &amp; Crisis Helplines — Pakistan
+    </h4>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+      {% for num in [
+        ('Rescue', '1122', 'red'),
+        ('Emergency / Edhi', '115', 'red'),
+        ('Umang Helpline', '0317-4288665', 'orange'),
+        ('Rozan Counseling', '(042) 35761999', 'orange'),
+        ('Fountain House', '(042) 35761999', 'blue'),
+        ('IPH Lahore', '(042) 99231443', 'blue'),
+      ] %}
+      <div class="flex items-center gap-2.5 px-3 py-2.5 bg-white rounded-lg border border-red-200">
+        <div class="w-7 h-7 rounded-full bg-{{ num[2] }}-100 flex items-center justify-center flex-shrink-0">
+          <i class="bi bi-telephone-fill text-{{ num[2] }}-600 text-xs"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-slate-700 truncate">{{ num[0] }}</div>
+          <div class="text-xs font-bold text-{{ num[2] }}-700 font-mono">{{ num[1] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Recommended Actions -->
+    <h4 class="text-xs font-bold text-red-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+      <i class="bi bi-clipboard-check-fill"></i> Recommended Clinical Actions
+    </h4>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+      {% set actions = [] %}
+      {% if assessment.severity == 'severe' %}
+        {% set actions = [
+          ('Immediate psychiatric referral', 'bi-arrow-right-circle-fill', 'red'),
+          ('Do not leave patient unattended', 'bi-person-fill', 'red'),
+          ('Notify family / emergency contact', 'bi-people-fill', 'orange'),
+          ('Consider inpatient admission', 'bi-hospital-fill', 'orange'),
+          ('Document all actions taken', 'bi-journal-check', 'blue'),
+          ('Schedule 24-hr follow-up', 'bi-calendar-check-fill', 'blue'),
+        ] %}
+      {% else %}
+        {% set actions = [
+          ('Psychiatric or counseling referral', 'bi-arrow-right-circle-fill', 'orange'),
+          ('Notify treating physician', 'bi-person-badge-fill', 'orange'),
+          ('Engage family support network', 'bi-people-fill', 'blue'),
+          ('Create safety plan with patient', 'bi-shield-check', 'blue'),
+          ('Schedule follow-up within 1 week', 'bi-calendar-check-fill', 'blue'),
+          ('Document all actions taken', 'bi-journal-check', 'slate'),
+        ] %}
+      {% endif %}
+      {% for act in actions %}
+      <div class="flex items-center gap-2 px-3 py-2 bg-white rounded-lg border border-red-200 text-xs text-slate-700">
+        <i class="bi {{ act[1] }} text-{{ act[2] }}-500 flex-shrink-0"></i>
+        {{ act[0] }}
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Suggested Facilities -->
+    {% if nearby_facilities %}
+    <h4 class="text-xs font-bold text-red-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+      <i class="bi bi-hospital-fill"></i> Suggested Mental Health Facilities
+    </h4>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {% for dist_km, fac in nearby_facilities[:4] %}
+      <div class="flex items-start gap-2.5 px-3 py-2.5 bg-white rounded-lg border border-red-200">
+        <div class="w-7 h-7 rounded bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i class="bi bi-hospital-fill text-blue-600 text-xs"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-slate-800 leading-tight">{{ fac.name }}</div>
+          {% if fac.address %}<div class="text-xs text-slate-400 truncate">{{ fac.address }}</div>{% endif %}
+          {% if fac.phone %}<div class="text-xs text-blue-600 font-mono mt-0.5"><i class="bi bi-telephone-fill mr-1"></i>{{ fac.phone }}</div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

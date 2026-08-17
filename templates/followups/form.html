@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Schedule Follow-up{% endblock %}
+{% block page_title %}Schedule Follow-up{% endblock %}
+{% block page_subtitle_content %}Set a follow-up appointment for a patient{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+  <div class="card p-6">
+    <form method="POST" class="space-y-5">
+      <div>
+        <label class="form-label">Patient <span class="text-red-500">*</span></label>
+        <select name="patient_id" class="form-select" required>
+          <option value="">Select patient...</option>
+          {% for p in patients %}
+          <option value="{{ p.id }}" {% if patient_id == p.id or (form and form.get('patient_id')|int == p.id) %}selected{% endif %}>
+            {{ p.patient_uid }} — {{ p.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Scheduled Date <span class="text-red-500">*</span></label>
+        <input type="date" name="scheduled_date" value="{{ form.get('scheduled_date', '') if form else '' }}"
+          class="form-input" required>
+      </div>
+      <div>
+        <label class="form-label">Notes</label>
+        <textarea name="notes" rows="3" class="form-textarea" placeholder="Purpose of follow-up, instructions...">{{ form.get('notes', '') if form else '' }}</textarea>
+      </div>
+      <div class="flex gap-3 pt-2 border-t border-slate-100">
+        <button type="submit" class="btn-primary"><i class="bi bi-calendar-check"></i> Schedule</button>
+        <a href="{{ url_for('followups.list_followups') }}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

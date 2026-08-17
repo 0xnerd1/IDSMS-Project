@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}New Referral{% endblock %}
+{% block page_title %}Create Referral{% endblock %}
+{% block page_subtitle_content %}Refer a patient to a facility for further care{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <div class="card p-6">
+    <form method="POST" class="space-y-5">
+      <div>
+        <label class="form-label">Patient <span class="text-red-500">*</span></label>
+        <select name="patient_id" class="form-select" required>
+          <option value="">Select patient...</option>
+          {% for p in patients %}
+          <option value="{{ p.id }}" {% if patient_id == p.id or (form and form.get('patient_id')|int == p.id) %}selected{% endif %}>
+            {{ p.patient_uid }} — {{ p.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Referring Facility <span class="text-red-500">*</span></label>
+        <select name="facility_id" class="form-select" required>
+          <option value="">Select facility...</option>
+          {% for f in facilities %}
+          <option value="{{ f.id }}" {% if form and form.get('facility_id')|int == f.id %}selected{% endif %}>
+            {{ f.name }} ({{ f.type }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Reason for Referral <span class="text-red-500">*</span></label>
+        <textarea name="reason" rows="3" class="form-textarea" placeholder="Clinical reason for referral..." required>{{ form.get('reason', '') if form else '' }}</textarea>
+      </div>
+      <div>
+        <label class="form-label">Additional Notes</label>
+        <textarea name="notes" rows="2" class="form-textarea" placeholder="Any additional notes...">{{ form.get('notes', '') if form else '' }}</textarea>
+      </div>
+      <div class="flex gap-3 pt-2 border-t border-slate-100">
+        <button type="submit" class="btn-primary"><i class="bi bi-check-lg"></i> Create Referral</button>
+        <a href="{{ url_for('referrals.list_referrals') }}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

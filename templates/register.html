@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#060e1e">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — IDSMS</title>
+  <style>html,body{background:#060e1e;margin:0;padding:0}</style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(255,255,255,0.04); backdrop-filter: blur(16px); }
+    * { box-sizing: border-box; }
+    .input-field {
+      width: 100%; padding: 0.72rem 2.6rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: #fff; border-radius: 12px; font-size: 0.875rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .input-field::placeholder { color: rgba(255,255,255,0.25); }
+    .input-field:focus {
+      border-color: rgba(59,130,246,0.7);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+      background: rgba(255,255,255,0.07);
+    }
+    .input-icon {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      color: rgba(255,255,255,0.3); font-size: 0.82rem; pointer-events: none;
+    }
+    .input-field-no-icon {
+      width: 100%; padding: 0.72rem 0.9rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: #fff; border-radius: 12px; font-size: 0.875rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .input-field-no-icon::placeholder { color: rgba(255,255,255,0.25); }
+    .input-field-no-icon:focus {
+      border-color: rgba(59,130,246,0.7);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+      background: rgba(255,255,255,0.07);
+    }
+    select.input-field-no-icon option { background:#0f1f4a; color:#fff; }
+    .btn-primary {
+      width: 100%; padding: 0.82rem;
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: #fff; border: none; border-radius: 12px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: all 0.25s; font-family: 'Inter', sans-serif;
+      letter-spacing: 0.015em; position: relative; overflow: hidden;
+    }
+    .btn-primary::before {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(37,99,235,0.45);
+    }
+    .btn-primary:active { transform: translateY(0); box-shadow: none; }
+    .brand-glow { filter: drop-shadow(0 0 30px rgba(59,130,246,0.4)); }
+    .left-panel {
+      background: linear-gradient(155deg, #0c1c44 0%, #070f22 55%, #060e1e 100%);
+      position: relative; overflow: hidden;
+    }
+    .left-panel::before {
+      content:''; position:absolute; top:-100px; right:-100px;
+      width:420px; height:420px; border-radius:50%;
+      background: radial-gradient(circle, rgba(59,130,246,0.13) 0%, transparent 68%);
+    }
+    .left-panel::after {
+      content:''; position:absolute; bottom:-80px; left:-80px;
+      width:320px; height:320px; border-radius:50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 68%);
+    }
+    .role-btn {
+      transition: all 0.15s; cursor: pointer;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px; padding: 0.65rem 0.8rem;
+      display: flex; align-items: flex-start; gap: 0.6rem;
+    }
+    .role-btn:hover { border-color: rgba(59,130,246,0.4); background: rgba(59,130,246,0.06); }
+    .role-btn.selected { border-color: rgba(59,130,246,0.7); background: rgba(59,130,246,0.12); }
+    .role-btn.selected .role-check { opacity: 1; }
+    .role-check { opacity: 0; transition: opacity 0.15s; }
+    .patient-zone {
+      background: rgba(20,184,166,0.05);
+      border: 1px solid rgba(20,184,166,0.18);
+      border-radius: 14px; padding: 1rem;
+    }
+    .staff-zone {
+      background: rgba(59,130,246,0.05);
+      border: 1px solid rgba(59,130,246,0.18);
+      border-radius: 14px; padding: 0.85rem 1rem;
+    }
+    .form-scroll::-webkit-scrollbar { width: 4px; }
+    .form-scroll::-webkit-scrollbar-track { background: transparent; }
+    .form-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex items-stretch">
+
+<div class="flex w-full min-h-screen">
+
+  <!-- Left Panel — Branding -->
+  <div class="left-panel hidden lg:flex flex-col justify-between w-5/12 p-12 relative z-10">
+    <div>
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center brand-glow">
+          <i class="bi bi-heart-pulse-fill text-white text-lg"></i>
+        </div>
+        <span class="text-white font-bold text-xl tracking-tight">IDSMS</span>
+      </div>
+      <p class="text-slate-500 text-xs font-medium uppercase tracking-widest mt-1">Institute of Public Health, Lahore</p>
+    </div>
+
+    <div>
+      <div class="mb-8">
+        <div class="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-500/30 rounded-full px-4 py-1.5 mb-6">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-blue-300 text-xs font-medium">Join the Clinical Network</span>
+        </div>
+        <h2 class="text-4xl font-bold text-white leading-tight mb-4">
+          Mental Health Care<br>
+          <span class="text-blue-400">Starts Here</span>
+        </h2>
+        <p class="text-slate-400 text-sm leading-relaxed max-w-sm">
+          Register to access PHQ-9 screening tools, patient records, and real-time clinical decision support across Punjab's public health network.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-blue-600/20 flex items-center justify-center flex-shrink-0">
+            <i class="bi bi-shield-check text-blue-400 text-sm"></i>
+          </div>
+          <div>
+            <p class="text-white text-sm font-medium">Secure &amp; Confidential</p>
+            <p class="text-slate-500 text-xs">All data encrypted and access-controlled</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-600/20 flex items-center justify-center flex-shrink-0">
+            <i class="bi bi-people text-emerald-400 text-sm"></i>
+          </div>
+          <div>
+            <p class="text-white text-sm font-medium">You Matter</p>
+            <p class="text-slate-500 text-xs">Your mental peace is our priority</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-violet-600/20 flex items-center justify-center flex-shrink-0">
+            <i class="bi bi-graph-up-arrow text-violet-400 text-sm"></i>
+          </div>
+          <div>
+            <p class="text-white text-sm font-medium">Evidence-Based Screening</p>
+            <p class="text-slate-500 text-xs">Validated PHQ-9 with automated severity scoring</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-slate-700 text-xs">© 2026 Institute of Public Health, Lahore. Supporting Mental Wellbeing Across Punjab.</p>
+  </div>
+
+  <!-- Right Panel — Registration Form -->
+  <div class="flex-1 flex flex-col items-center justify-start overflow-y-auto form-scroll px-6 py-10" style="background:#060e1e">
+
+    <!-- Mobile logo -->
+    <div class="lg:hidden text-center mb-7 pt-2">
+      <div class="inline-flex items-center justify-center w-14 h-14 bg-blue-600 rounded-2xl mb-3 brand-glow">
+        <i class="bi bi-heart-pulse-fill text-white text-2xl"></i>
+      </div>
+      <h1 class="text-xl font-bold text-white">IDSMS</h1>
+      <p class="text-slate-500 text-xs mt-1">Institute of Public Health, Lahore</p>
+    </div>
+
+    <div class="w-full max-w-md">
+
+      <div class="mb-7">
+        <h2 class="text-[1.65rem] font-bold text-white tracking-tight">Create your account</h2>
+        <p class="text-slate-500 text-sm mt-1.5">Join the IDSMS clinical network</p>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="mb-5 space-y-2">
+        {% for category, message in messages %}
+        <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm
+          {% if category == 'danger' %}bg-red-500/10 text-red-300 border border-red-500/30
+          {% elif category == 'warning' %}bg-amber-500/10 text-amber-300 border border-amber-500/30
+          {% elif category == 'success' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/30
+          {% else %}bg-blue-500/10 text-blue-300 border border-blue-500/30{% endif %}">
+          <i class="bi bi-{% if category == 'danger' %}x-circle{% elif category == 'warning' %}exclamation-triangle{% elif category == 'success' %}check-circle{% else %}info-circle{% endif %} flex-shrink-0"></i>
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.register') }}" id="reg-form" class="space-y-5" enctype="multipart/form-data">
+
+        <!-- Role Selector -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">I am registering as <span class="text-red-400">*</span></label>
+          <div class="grid grid-cols-2 gap-2">
+
+            <label class="role-btn {% if form and form.get('role') == 'patient' %}selected{% endif %}" onclick="selectRole('patient', event)">
+              <input type="radio" name="role" value="patient" class="sr-only" {% if form and form.get('role') == 'patient' %}checked{% endif %} required>
+              <div class="w-8 h-8 rounded-lg bg-teal-600/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="bi bi-person-heart text-teal-400 text-sm"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-white text-xs font-semibold">Patient</div>
+                <div class="text-slate-500 text-[0.65rem] leading-tight mt-0.5">Self-service health tracking</div>
+              </div>
+              <i class="bi bi-check-circle-fill text-blue-400 text-sm role-check flex-shrink-0 mt-0.5"></i>
+            </label>
+
+            <label class="role-btn {% if form and form.get('role') == 'clinician' %}selected{% endif %}" onclick="selectRole('clinician', event)">
+              <input type="radio" name="role" value="clinician" class="sr-only" {% if form and form.get('role') == 'clinician' %}checked{% endif %}>
+              <div class="w-8 h-8 rounded-lg bg-blue-600/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="bi bi-clipboard2-pulse text-blue-400 text-sm"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-white text-xs font-semibold">Clinician</div>
+                <div class="text-slate-500 text-[0.65rem] leading-tight mt-0.5">Clinical assessment</div>
+              </div>
+              <i class="bi bi-check-circle-fill text-blue-400 text-sm role-check flex-shrink-0 mt-0.5"></i>
+            </label>
+
+            <label class="role-btn {% if form and form.get('role') == 'lhw' %}selected{% endif %}" onclick="selectRole('lhw', event)">
+              <input type="radio" name="role" value="lhw" class="sr-only" {% if form and form.get('role') == 'lhw' %}checked{% endif %}>
+              <div class="w-8 h-8 rounded-lg bg-emerald-600/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="bi bi-house-heart text-emerald-400 text-sm"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-white text-xs font-semibold">LHW</div>
+                <div class="text-slate-500 text-[0.65rem] leading-tight mt-0.5">Lady Health Worker</div>
+              </div>
+              <i class="bi bi-check-circle-fill text-blue-400 text-sm role-check flex-shrink-0 mt-0.5"></i>
+            </label>
+
+            <label class="role-btn {% if form and form.get('role') == 'data_entry' %}selected{% endif %}" onclick="selectRole('data_entry', event)">
+              <input type="radio" name="role" value="data_entry" class="sr-only" {% if form and form.get('role') == 'data_entry' %}checked{% endif %}>
+              <div class="w-8 h-8 rounded-lg bg-violet-600/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="bi bi-keyboard text-violet-400 text-sm"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-white text-xs font-semibold">Data Entry</div>
+                <div class="text-slate-500 text-[0.65rem] leading-tight mt-0.5">Patient records</div>
+              </div>
+              <i class="bi bi-check-circle-fill text-blue-400 text-sm role-check flex-shrink-0 mt-0.5"></i>
+            </label>
+
+          </div>
+        </div>
+
+        <!-- Full Name -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Full Name <span class="text-red-400">*</span></label>
+          <div class="relative">
+            <i class="bi bi-person input-icon"></i>
+            <input type="text" name="full_name" value="{{ form.get('full_name', '') if form else '' }}" required
+              class="input-field" placeholder="Your full name">
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Email Address <span class="text-red-400">*</span></label>
+          <div class="relative">
+            <i class="bi bi-envelope input-icon"></i>
+            <input type="email" name="email" value="{{ form.get('email', '') if form else '' }}" required autocomplete="email"
+              class="input-field" placeholder="you@iph.gov.pk">
+          </div>
+        </div>
+
+        <!-- Password Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Password <span class="text-red-400">*</span></label>
+            <div class="relative">
+              <i class="bi bi-lock input-icon"></i>
+              <input type="password" name="password" id="password" required minlength="8"
+                class="input-field" style="padding-right:2.6rem" placeholder="Min. 8 chars" autocomplete="new-password">
+              <button type="button" onclick="togglePwd('password','eye-pwd')" tabindex="-1"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors p-1">
+                <i class="bi bi-eye text-sm" id="eye-pwd"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Confirm <span class="text-red-400">*</span></label>
+            <div class="relative">
+              <i class="bi bi-lock-fill input-icon"></i>
+              <input type="password" name="confirm_password" id="confirm_password" required
+                class="input-field" style="padding-right:2.6rem" placeholder="Repeat password" autocomplete="new-password">
+              <button type="button" onclick="togglePwd('confirm_password','eye-confirm')" tabindex="-1"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors p-1">
+                <i class="bi bi-eye text-sm" id="eye-confirm"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patient-specific fields -->
+        <div id="patient-fields" class="{% if not form or form.get('role') != 'patient' %}hidden{% endif %} patient-zone space-y-3">
+          <p class="text-teal-400 text-xs font-semibold uppercase tracking-wide flex items-center gap-1.5">
+            <i class="bi bi-person-heart"></i> Patient Health Profile
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Age <span class="text-red-400">*</span></label>
+              <input type="number" name="age" value="{{ form.get('age', '') if form else '' }}" min="1" max="120"
+                class="input-field-no-icon" placeholder="Years" style="padding-left:0.9rem">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Gender <span class="text-red-400">*</span></label>
+              <select name="gender" class="input-field-no-icon" style="color: {% if form and form.get('gender') %}#fff{% else %}rgba(255,255,255,0.28){% endif %}">
+                <option value="" style="color:#aaa">Select...</option>
+                {% for g in ['Male', 'Female', 'Other'] %}
+                <option value="{{ g }}" {% if form and form.get('gender') == g %}selected{% endif %} style="color:#fff">{{ g }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Contact Number</label>
+              <input type="text" name="contact" value="{{ form.get('contact', '') if form else '' }}"
+                class="input-field-no-icon" placeholder="0300-1234567" style="padding-left:0.9rem">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">District (Lahore)</label>
+              <select name="district" class="input-field-no-icon" style="color: {% if form and form.get('district') %}#fff{% else %}rgba(255,255,255,0.28){% endif %}">
+                <option value="" style="color:#aaa">— Select —</option>
+                {% for d in ['Gulberg','Model Town','DHA','Iqbal Town','Samanabad','Johar Town','Garden Town','Shahdara','Cantt','Ravi Town','Shadman','Anarkali','Other'] %}
+                <option value="{{ d }}" {% if form and form.get('district') == d %}selected{% endif %} style="color:#fff">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clinician credentials section -->
+        <div id="clinician-fields" class="{% if not form or form.get('role') != 'clinician' %}hidden{% endif %}" style="background:rgba(37,99,235,0.06); border:1px solid rgba(59,130,246,0.2); border-radius:14px; padding:1rem">
+          <p class="text-blue-300 text-xs font-semibold uppercase tracking-wide flex items-center gap-1.5 mb-3">
+            <i class="bi bi-award-fill"></i> Professional Credentials (Required for Clinician)
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Qualifications <span class="text-red-400">*</span></label>
+              <input type="text" name="qualifications" value="{{ form.get('qualifications', '') if form else '' }}"
+                class="input-field-no-icon" placeholder="e.g. MBBS, MD Psychiatry" style="padding-left:0.9rem">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Degrees &amp; Certifications <span class="text-red-400">*</span></label>
+              <input type="text" name="degrees" value="{{ form.get('degrees', '') if form else '' }}"
+                class="input-field-no-icon" placeholder="e.g. MBBS (Lahore), FCPS Psychiatry" style="padding-left:0.9rem">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Institution / Hospital</label>
+                <input type="text" name="institution" value="{{ form.get('institution', '') if form else '' }}"
+                  class="input-field-no-icon" placeholder="e.g. Services Hospital Lahore" style="padding-left:0.9rem">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Years of Experience</label>
+                <input type="number" name="experience_years" value="{{ form.get('experience_years', '') if form else '' }}"
+                  class="input-field-no-icon" min="0" placeholder="e.g. 5" style="padding-left:0.9rem">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">CNIC Number <span class="text-red-400">*</span></label>
+              <input type="text" name="cnic_number" value="{{ form.get('cnic_number', '') if form else '' }}"
+                class="input-field-no-icon" placeholder="e.g. 35201-1234567-1" style="padding-left:0.9rem">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">CNIC Image (optional)</label>
+              <input type="file" name="cnic_image" accept="image/*"
+                class="input-field-no-icon" style="padding:0.5rem 0.9rem; color:rgba(255,255,255,0.6)">
+              <p class="text-slate-600 text-xs mt-1">Upload front of your CNIC (max 5 MB)</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Certificate 1 (optional)</label>
+                <input type="file" name="certificate_1" accept="image/*,.pdf"
+                  class="input-field-no-icon" style="padding:0.5rem 0.9rem; color:rgba(255,255,255,0.6)">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Certificate 2 (optional)</label>
+                <input type="file" name="certificate_2" accept="image/*,.pdf"
+                  class="input-field-no-icon" style="padding:0.5rem 0.9rem; color:rgba(255,255,255,0.6)">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Additional Notes</label>
+              <textarea name="cred_notes" class="input-field-no-icon" rows="2"
+                style="padding:0.72rem 0.9rem; resize:vertical"
+                placeholder="Any additional information for the administrator...">{{ form.get('cred_notes', '') if form else '' }}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- LHW / Data Entry credentials section -->
+        <div id="lhw-de-fields" class="{% if not form or form.get('role') not in ['lhw', 'data_entry'] %}hidden{% endif %}" style="background:rgba(37,99,235,0.04); border:1px solid rgba(59,130,246,0.15); border-radius:14px; padding:1rem">
+          <p class="text-blue-300 text-xs font-semibold uppercase tracking-wide flex items-center gap-1.5 mb-3">
+            <i class="bi bi-person-badge-fill"></i> Professional Information (Optional)
+          </p>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Qualifications</label>
+                <input type="text" name="qualifications" value="{{ form.get('qualifications', '') if form else '' }}"
+                  class="input-field-no-icon" placeholder="e.g. BSc Nursing" style="padding-left:0.9rem">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">CNIC Number</label>
+                <input type="text" name="cnic_number" value="{{ form.get('cnic_number', '') if form else '' }}"
+                  class="input-field-no-icon" placeholder="35201-1234567-1" style="padding-left:0.9rem">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Staff approval notice -->
+        <div id="staff-notice" class="{% if not form or not form.get('role') or form.get('role') == 'patient' %}hidden{% endif %} staff-zone">
+          <div class="flex items-start gap-2.5">
+            <i class="bi bi-clock-fill text-amber-400 text-sm flex-shrink-0 mt-0.5"></i>
+            <p class="text-amber-300 text-xs leading-relaxed"><strong>Pending Approval:</strong> Staff registrations require administrator review before login access is granted. You will be notified once your application is approved.</p>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <button type="submit" class="btn-primary">
+            <i class="bi bi-person-plus-fill mr-1.5"></i> Create Account &nbsp;<i class="bi bi-arrow-right-short"></i>
+          </button>
+        </div>
+
+      </form>
+
+      <div class="mt-6 pt-6 text-center" style="border-top:1px solid rgba(255,255,255,0.06)">
+        <p class="text-slate-500 text-sm">
+          Already have an account?
+          <a href="{{ url_for('auth.login') }}" class="text-blue-400 hover:text-blue-300 font-semibold ml-1 transition-colors">Sign in</a>
+        </p>
+      </div>
+
+      <div class="mt-4 flex items-center justify-center gap-2 pb-6">
+        <i class="bi bi-shield-lock-fill text-slate-700 text-xs"></i>
+        <p class="text-slate-700 text-xs">Secured &amp; Confidential &mdash; Institute of Public Health, Lahore</p>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+function selectRole(role, e) {
+  document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('selected'));
+  const btn = e.currentTarget;
+  btn.classList.add('selected');
+  btn.querySelector('input[type=radio]').checked = true;
+
+  const patFields = document.getElementById('patient-fields');
+  const staffNotice = document.getElementById('staff-notice');
+  const clinicianFields = document.getElementById('clinician-fields');
+  const lhwDeFields = document.getElementById('lhw-de-fields');
+
+  patFields.classList.add('hidden');
+  staffNotice.classList.add('hidden');
+  clinicianFields.classList.add('hidden');
+  lhwDeFields.classList.add('hidden');
+
+  if (role === 'patient') {
+    patFields.classList.remove('hidden');
+  } else {
+    staffNotice.classList.remove('hidden');
+    if (role === 'clinician') {
+      clinicianFields.classList.remove('hidden');
+    } else if (role === 'lhw' || role === 'data_entry') {
+      lhwDeFields.classList.remove('hidden');
+    }
+  }
+}
+
+// Disable inputs in hidden sections on submit to avoid duplicate field names
+document.getElementById('reg-form').addEventListener('submit', function() {
+  ['clinician-fields', 'lhw-de-fields', 'patient-fields'].forEach(function(id) {
+    const section = document.getElementById(id);
+    if (section && section.classList.contains('hidden')) {
+      section.querySelectorAll('input, select, textarea').forEach(function(el) {
+        el.disabled = true;
+      });
+    }
+  });
+});
+
+function togglePwd(inputId, eyeId) {
+  const input = document.getElementById(inputId);
+  const eye = document.getElementById(eyeId);
+  if (input.type === 'password') {
+    input.type = 'text';
+    eye.className = 'bi bi-eye-slash text-sm';
+  } else {
+    input.type = 'password';
+    eye.className = 'bi bi-eye text-sm';
+  }
+}
+
+// Restore role UI state on page load (after form validation failure)
+document.addEventListener('DOMContentLoaded', function () {
+  const checked = document.querySelector('input[name="role"]:checked');
+  if (checked) {
+    checked.closest('.role-btn').classList.add('selected');
+  }
+});
+</script>
+</body>
+</html>

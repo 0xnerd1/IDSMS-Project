@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Pending Approvals{% endblock %}
+{% block page_title %}Registration Approvals{% endblock %}
+{% block page_subtitle %}Review and approve clinician, LHW, and data entry registrations{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+
+  <!-- Filter tabs -->
+  <div class="flex gap-2 flex-wrap">
+    {% for slug, label in [('pending','Pending'), ('approved','Approved'), ('rejected','Rejected')] %}
+    <a href="{{ url_for('approvals.list_approvals', status=slug) }}"
+       class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors
+              {% if status_filter == slug %}
+                {% if slug == 'pending' %}bg-amber-500 text-white
+                {% elif slug == 'approved' %}bg-green-600 text-white
+                {% else %}bg-red-600 text-white{% endif %}
+              {% else %}bg-white text-slate-600 border border-slate-200 hover:bg-slate-50{% endif %}">
+      {{ label }}
+      {% if slug == 'pending' and pending_count > 0 %}
+      <span class="ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-white text-amber-600 text-xs font-bold">{{ pending_count }}</span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if users %}
+  <div class="space-y-4">
+    {% for u in users %}
+    <div class="card p-5">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <!-- User info -->
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0"
+               style="background:{% if u.role == 'clinician' %}#1d4ed8{% elif u.role == 'lhw' %}#047857{% else %}#6d28d9{% endif %}">
+            {{ u.full_name[0]|upper }}
+          </div>
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-800">{{ u.full_name }}</div>
+            <div class="text-sm text-slate-500">{{ u.email }}</div>
+            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+              <span class="badge" style="background:{% if u.role == 'clinician' %}#dbeafe;color:#1d4ed8{% elif u.role == 'lhw' %}#d1fae5;color:#065f46{% else %}#ede9fe;color:#5b21b6{% endif %}">
+                {% if u.role == 'clinician' %}Clinician
+                {% elif u.role == 'lhw' %}Lady Health Worker
+                {% else %}Data Entry Officer{% endif %}
+              </span>
+              <span class="badge {% if u.approval_status == 'pending' %}severity-mild{% elif u.approval_status == 'approved' %}severity-minimal{% else %}severity-severe{% endif %}">
+                {{ (u.approval_status or 'pending') | title }}
+              </span>
+              <span class="text-xs text-slate-400">Registered {{ u.created_at[:10] }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
+          {% if u.qualifications or u.degrees or u.cnic_number %}
+          <a href="{{ url_for('approvals.view_credentials', user_id=u.id) }}"
+             class="btn-secondary btn-sm">
+            <i class="bi bi-file-earmark-person"></i> View Credentials
+          </a>
+          {% endif %}
+
+          {% if status_filter == 'pending' or u.approval_status == 'pending' %}
+          <form method="POST" action="{{ url_for('approvals.approve', user_id=u.id) }}" style="display:inline">
+            <button type="submit" class="btn-primary btn-sm" style="background:#16a34a"
+                    onclick="return confirm('Approve {{ u.full_name }}? They will be able to log in immediately.')">
+              <i class="bi bi-check-circle-fill"></i> Approve
+            </button>
+          </form>
+
+          <button type="button" class="btn-secondary btn-sm"
+                  style="color:#dc2626; border-color:#fecaca"
+                  onclick="showRejectModal({{ u.id }}, '{{ u.full_name | e }}')">
+            <i class="bi bi-x-circle-fill"></i> Reject
+          </button>
+          {% elif u.approval_status == 'approved' %}
+          <form method="POST" action="{{ url_for('approvals.reject', user_id=u.id) }}" style="display:inline">
+            <input type="hidden" name="reason" value="Account access revoked by administrator.">
+            <button type="submit" class="btn-secondary btn-sm" style="color:#dc2626"
+                    onclick="return confirm('Revoke access for {{ u.full_name }}?')">
+              <i class="bi bi-slash-circle"></i> Revoke Access
+            </button>
+          </form>
+          {% elif u.approval_status == 'rejected' %}
+          <form method="POST" action="{{ url_for('approvals.approve', user_id=u.id) }}" style="display:inline">
+            <button type="submit" class="btn-secondary btn-sm" style="color:#16a34a">
+              <i class="bi bi-arrow-clockwise"></i> Approve Now
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Credential preview -->
+      {% if u.qualifications or u.degrees or u.institution %}
+      <div class="mt-4 pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3" style="border-top:1px solid #f1f5f9">
+        {% if u.qualifications %}
+        <div>
+          <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Qualifications</div>
+          <div class="text-sm text-slate-700 mt-0.5">{{ u.qualifications }}</div>
+        </div>
+        {% endif %}
+        {% if u.degrees %}
+        <div>
+          <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Degrees</div>
+          <div class="text-sm text-slate-700 mt-0.5">{{ u.degrees }}</div>
+        </div>
+        {% endif %}
+        {% if u.institution %}
+        <div>
+          <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Institution</div>
+          <div class="text-sm text-slate-700 mt-0.5">{{ u.institution }}</div>
+        </div>
+        {% endif %}
+        {% if u.cnic_number %}
+        <div>
+          <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">CNIC</div>
+          <div class="text-sm text-slate-700 mt-0.5 font-mono">{{ u.cnic_number }}</div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Rejection reason -->
+      {% if u.rejection_reason %}
+      <div class="mt-3 p-3 rounded-lg" style="background:#fef2f2; border:1px solid #fecaca">
+        <div class="text-xs font-semibold text-red-600 mb-1">Rejection Reason</div>
+        <div class="text-sm text-red-700">{{ u.rejection_reason }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card flex flex-col items-center justify-center py-16 text-slate-400">
+    <i class="bi bi-person-check" style="font-size:2.5rem; margin-bottom:12px"></i>
+    <p class="font-medium text-slate-600">
+      {% if status_filter == 'pending' %}No pending registrations{% elif status_filter == 'approved' %}No approved registrations{% else %}No rejected registrations{% endif %}
+    </p>
+    <p class="text-sm mt-1">All clear!</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Reject modal -->
+<div id="reject-modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,0.5)">
+  <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl mx-4">
+    <h3 class="font-semibold text-slate-800 mb-1">Reject Registration</h3>
+    <p class="text-sm text-slate-500 mb-4" id="reject-name-text"></p>
+    <form method="POST" id="reject-form">
+      <div class="mb-4">
+        <label class="form-label">Reason for Rejection (optional)</label>
+        <textarea name="reason" class="form-textarea" rows="3"
+                  placeholder="Provide a reason that will be shown to the applicant..."></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="hideRejectModal()" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary" style="background:#dc2626">
+          <i class="bi bi-x-circle-fill"></i> Reject
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showRejectModal(userId, name) {
+  document.getElementById('reject-modal').style.display = 'flex';
+  document.getElementById('reject-name-text').textContent = `Reject registration for: ${name}`;
+  document.getElementById('reject-form').action = `/admin/approvals/${userId}/reject`;
+}
+function hideRejectModal() {
+  document.getElementById('reject-modal').style.display = 'none';
+}
+document.getElementById('reject-modal').addEventListener('click', function(e) {
+  if (e.target === this) hideRejectModal();
+});
+</script>
+{% endblock %}

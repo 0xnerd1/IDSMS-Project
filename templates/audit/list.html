@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block page_subtitle_content %}Complete system activity trail — {{ total }} entries{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card mb-4 p-4">
+  <form method="GET" class="flex flex-wrap gap-3 items-end">
+    <div>
+      <label class="form-label">Action contains</label>
+      <input type="text" name="action" value="{{ action_filter }}" class="form-input w-48" placeholder="e.g. LOGIN">
+    </div>
+    <div>
+      <label class="form-label">User</label>
+      <select name="user_id" class="form-select w-48">
+        <option value="">All users</option>
+        {% for u in users %}
+        <option value="{{ u.id }}" {% if user_filter|string == u.id|string %}selected{% endif %}>{{ u.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-primary">Filter</button>
+    {% if action_filter or user_filter %}
+    <a href="{{ url_for('audit.list_logs') }}" class="btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="table-header">Timestamp</th>
+          <th class="table-header">User</th>
+          <th class="table-header">Action</th>
+          <th class="table-header">Entity</th>
+          <th class="table-header">Details</th>
+          <th class="table-header">IP Address</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for log in logs %}
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="table-cell text-xs text-slate-400 whitespace-nowrap">{{ log.created_at[:16] }}</td>
+          <td class="table-cell">
+            <div class="text-xs font-medium text-slate-900">{{ log.user_name or 'System' }}</div>
+            <div class="text-xs text-slate-400">{{ log.user_email or '—' }}</div>
+          </td>
+          <td class="table-cell">
+            <span class="font-mono text-xs font-semibold
+              {% if 'LOGIN' in log.action %}text-blue-700
+              {% elif 'CREATE' in log.action %}text-green-700
+              {% elif 'UPDATE' in log.action %}text-orange-700
+              {% elif 'DELETE' in log.action %}text-red-700
+              {% elif 'ALERT' in log.action or 'RESOLVE' in log.action %}text-purple-700
+              {% else %}text-slate-700{% endif %}">
+              {{ log.action }}
+            </span>
+          </td>
+          <td class="table-cell text-xs text-slate-500">
+            {% if log.entity_type %}{{ log.entity_type }} #{{ log.entity_id }}{% else %}—{% endif %}
+          </td>
+          <td class="table-cell text-xs text-slate-500 max-w-xs truncate">{{ log.details or '—' }}</td>
+          <td class="table-cell text-xs font-mono text-slate-400">{{ log.ip_address or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="px-4 py-12 text-center text-slate-400">
+            <i class="bi bi-journal-x text-3xl block mb-2"></i>No audit entries found
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > per_page %}
+  {% set pages = ((total - 1) // per_page) + 1 %}
+  <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between">
+    <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+    <div class="flex gap-1">
+      {% for p in range(1, pages+1) %}
+      <a href="?page={{ p }}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if user_filter %}&user_id={{ user_filter }}{% endif %}"
+        class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

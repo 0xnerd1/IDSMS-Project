@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Referrals{% endblock %}
+{% block page_title %}Referrals{% endblock %}
+{% block page_subtitle_content %}{{ total }} referral{{ 's' if total != 1 else '' }}{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('referrals.new_referral') }}" class="btn-primary">
+  <i class="bi bi-plus-lg"></i> <span class="hidden sm:inline">New Referral</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter tabs -->
+<div class="flex gap-2 mb-4 flex-wrap">
+  {% for s, label in [('', 'All'), ('pending', 'Pending'), ('accepted', 'Accepted'), ('completed', 'Completed'), ('rejected', 'Rejected')] %}
+  <a href="?status={{ s }}"
+    class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
+      {% if status_filter == s %}bg-blue-600 text-white{% else %}bg-white text-slate-600 border border-slate-200 hover:bg-slate-50{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- ── MOBILE card list ── -->
+<div class="sm:hidden space-y-3">
+  {% for r in referrals %}
+  <div class="card p-4 border-l-4
+    {% if r.status == 'pending' %}border-l-yellow-400
+    {% elif r.status == 'accepted' %}border-l-blue-400
+    {% elif r.status == 'completed' %}border-l-green-400
+    {% else %}border-l-red-300{% endif %}">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="min-w-0">
+        <div class="font-semibold text-slate-900 text-sm truncate">{{ r.patient_name }}</div>
+        <div class="text-xs text-blue-700 font-medium tracking-wide">{{ r.patient_uid }}</div>
+      </div>
+      <span class="badge flex-shrink-0
+        {% if r.status == 'pending' %}bg-yellow-100 text-yellow-800
+        {% elif r.status == 'accepted' %}bg-blue-100 text-blue-800
+        {% elif r.status == 'completed' %}bg-green-100 text-green-800
+        {% else %}bg-red-100 text-red-800{% endif %}">
+        {{ r.status.title() }}
+      </span>
+    </div>
+    <div class="text-xs text-slate-500 space-y-0.5">
+      {% if r.facility_name %}<div><i class="bi bi-hospital mr-1 text-slate-400"></i>{{ r.facility_name }}</div>{% endif %}
+      <div class="truncate"><i class="bi bi-chat-square-text mr-1 text-slate-400"></i>{{ r.reason }}</div>
+      <div class="flex items-center gap-3">
+        {% if r.referred_by_name %}<span><i class="bi bi-person mr-1"></i>{{ r.referred_by_name }}</span>{% endif %}
+        <span><i class="bi bi-calendar3 mr-1"></i>{{ r.created_at[:10] }}</span>
+      </div>
+    </div>
+    {% if r.status != 'completed' and r.status != 'rejected' %}
+    <div class="mt-3 pt-3 border-t border-slate-100">
+      <form method="POST" action="{{ url_for('referrals.update_status', referral_id=r.id) }}" class="flex gap-2">
+        <select name="status" class="flex-1 text-xs border border-slate-200 rounded-lg px-3 py-2 bg-white">
+          {% for s in ['pending', 'accepted', 'rejected', 'completed'] %}
+          <option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s.title() }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn-primary btn-sm">Update</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card px-5 py-12 text-center text-slate-400">
+    <i class="bi bi-arrow-right-circle text-3xl block mb-2"></i>No referrals found
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── DESKTOP table ── -->
+<div class="card hidden sm:block">
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="table-header">Patient</th>
+          <th class="table-header">Facility</th>
+          <th class="table-header">Reason</th>
+          <th class="table-header">Referred By</th>
+          <th class="table-header">Date</th>
+          <th class="table-header">Status</th>
+          <th class="table-header">Update</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for r in referrals %}
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="table-cell">
+            <div class="font-medium text-slate-900">{{ r.patient_name }}</div>
+            <div class="text-xs text-blue-700 font-medium tracking-wide">{{ r.patient_uid }}</div>
+          </td>
+          <td class="table-cell text-slate-600">{{ r.facility_name or '—' }}</td>
+          <td class="table-cell max-w-xs truncate text-slate-600">{{ r.reason }}</td>
+          <td class="table-cell text-slate-500">{{ r.referred_by_name or '—' }}</td>
+          <td class="table-cell text-slate-400">{{ r.created_at[:10] }}</td>
+          <td class="table-cell">
+            <span class="badge
+              {% if r.status == 'pending' %}bg-yellow-100 text-yellow-800
+              {% elif r.status == 'accepted' %}bg-blue-100 text-blue-800
+              {% elif r.status == 'completed' %}bg-green-100 text-green-800
+              {% else %}bg-red-100 text-red-800{% endif %}">
+              {{ r.status.title() }}
+            </span>
+          </td>
+          <td class="table-cell">
+            <form method="POST" action="{{ url_for('referrals.update_status', referral_id=r.id) }}" class="flex gap-1">
+              <select name="status" class="text-xs border border-slate-200 rounded px-2 py-1 bg-white">
+                {% for s in ['pending', 'accepted', 'rejected', 'completed'] %}
+                <option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s.title() }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded transition-colors">Set</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="px-4 py-12 text-center text-slate-400">
+            <i class="bi bi-arrow-right-circle text-3xl block mb-2"></i>No referrals found
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > per_page %}
+  {% set pages = ((total - 1) // per_page) + 1 %}
+  <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+    <div class="flex flex-wrap gap-1">
+      {% for p in range(1, pages+1) %}
+      <a href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+        class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Mobile pagination -->
+{% if total > per_page %}
+{% set pages = ((total - 1) // per_page) + 1 %}
+<div class="sm:hidden mt-4 flex flex-wrap items-center justify-between gap-2">
+  <span class="text-xs text-slate-500">{{ ((page-1)*per_page)+1 }}–{{ [page*per_page, total]|min }} of {{ total }}</span>
+  <div class="flex flex-wrap gap-1">
+    {% for p in range(1, pages+1) %}
+    <a href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+      class="px-3 py-1 text-xs rounded {% if p == page %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

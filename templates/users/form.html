@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Add User{% endblock %}
+{% block page_title %}Add User{% endblock %}
+{% block page_subtitle_content %}Create a new system user account{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+  <div class="card p-6">
+    <form method="POST" class="space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="form-label">Username <span class="text-red-500">*</span></label>
+          <input type="text" name="username" value="{{ form.get('username', '') if form else '' }}" required
+            class="form-input" placeholder="e.g. dr_ali">
+        </div>
+        <div>
+          <label class="form-label">Role <span class="text-red-500">*</span></label>
+          <select name="role" class="form-select" required>
+            <option value="">Select role...</option>
+            {% for r, label in [('admin','Administrator'),('clinician','Clinician'),('lhw','LHW'),('data_entry','Data Entry')] %}
+            <option value="{{ r }}" {% if form and form.get('role') == r %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Full Name <span class="text-red-500">*</span></label>
+        <input type="text" name="full_name" value="{{ form.get('full_name', '') if form else '' }}" required
+          class="form-input" placeholder="Dr. Full Name">
+      </div>
+      <div>
+        <label class="form-label">Email Address <span class="text-red-500">*</span></label>
+        <input type="email" name="email" value="{{ form.get('email', '') if form else '' }}" required
+          class="form-input" placeholder="user@iph.gov.pk">
+      </div>
+      <div>
+        <label class="form-label">Password <span class="text-red-500">*</span></label>
+        <input type="password" name="password" minlength="8" required
+          class="form-input" placeholder="Minimum 8 characters">
+      </div>
+      <div class="flex gap-3 pt-2 border-t border-slate-100">
+        <button type="submit" class="btn-primary"><i class="bi bi-person-check"></i> Create User</button>
+        <a href="{{ url_for('users.list_users') }}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

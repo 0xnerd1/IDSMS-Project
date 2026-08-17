@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{% if patient %}Edit Patient{% else %}Register Patient{% endif %}{% endblock %}
+{% block page_title %}{% if patient %}Edit Patient — {{ patient.patient_uid }}{% else %}Register New Patient{% endif %}{% endblock %}
+{% block page_subtitle %}{% if patient %}Update patient demographics and location{% else %}Complete all sections to register a new patient with auto-assigned IPH ID{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+  <form method="POST" id="patient-form">
+
+    <!-- Section 1: Basic Info -->
+    <div class="card overflow-hidden mb-4">
+      <div class="px-5 py-3 bg-blue-600 text-white flex items-center gap-2">
+        <i class="bi bi-person-fill"></i>
+        <span class="text-sm font-semibold">Personal Information</span>
+      </div>
+      <div class="p-5 grid grid-cols-1 gap-4">
+        <div>
+          <label class="form-label">Full Name <span class="text-red-500">*</span></label>
+          <input type="text" name="name" value="{{ form.get('name', '') if form else '' }}" required
+            class="form-input" placeholder="Patient's full name">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="form-label">Age <span class="text-red-500">*</span></label>
+            <input type="number" name="age" value="{{ form.get('age', '') if form else '' }}" required
+              min="1" max="120" class="form-input" placeholder="Years">
+          </div>
+          <div>
+            <label class="form-label">Gender <span class="text-red-500">*</span></label>
+            <select name="gender" class="form-select" required>
+              <option value="">Select gender</option>
+              {% for g in ['Male', 'Female', 'Other'] %}
+              <option value="{{ g }}" {% if form and form.get('gender') == g %}selected{% endif %}>{{ g }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Contact Number</label>
+          <input type="text" name="contact" value="{{ form.get('contact', '') if form else '' }}"
+            class="form-input" placeholder="e.g. 0300-1234567">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="form-label">Marital Status</label>
+            <select name="marital_status" class="form-select">
+              <option value="">— Select —</option>
+              {% for opt in marital_options %}
+              <option value="{{ opt }}" {% if form and form.get('marital_status') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Education Level</label>
+            <select name="education" class="form-select">
+              <option value="">— Select —</option>
+              {% for opt in education_options %}
+              <option value="{{ opt }}" {% if form and form.get('education') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Occupation</label>
+            <select name="occupation" class="form-select">
+              <option value="">— Select —</option>
+              {% for opt in occupation_options %}
+              <option value="{{ opt }}" {% if form and form.get('occupation') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Location -->
+    <div class="card overflow-hidden mb-4">
+      <div class="px-5 py-3 bg-emerald-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="bi bi-geo-alt-fill"></i>
+          <span class="text-sm font-semibold">Location &amp; Address</span>
+        </div>
+        <button type="button" onclick="getLocation()" id="gps-btn"
+          class="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg transition-colors font-medium">
+          <i class="bi bi-crosshair2"></i> Get GPS Location
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="form-label">Residential Address</label>
+          <textarea name="address" rows="2" class="form-textarea" placeholder="House No., Street, Area">{{ form.get('address', '') if form else '' }}</textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="form-label">District / Area (Lahore)</label>
+            <select name="district" class="form-select">
+              <option value="">— Select district —</option>
+              {% for d in districts %}
+              <option value="{{ d }}" {% if form and form.get('district') == d %}selected{% endif %}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="gps-status-box" class="{% if not (form and form.get('latitude')) %}hidden{% endif %}">
+            <label class="form-label">GPS Coordinates</label>
+            <div class="flex items-center gap-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800">
+              <i class="bi bi-geo-fill text-emerald-600"></i>
+              <span id="gps-coords-label">
+                {% if form and form.get('latitude') %}{{ form.get('latitude') }}, {{ form.get('longitude') }}{% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+        <input type="hidden" name="latitude" id="lat-field" value="{{ form.get('latitude', '') if form else '' }}">
+        <input type="hidden" name="longitude" id="lng-field" value="{{ form.get('longitude', '') if form else '' }}">
+        <p class="text-xs text-slate-400">
+          <i class="bi bi-info-circle"></i>
+          GPS coordinates enable nearest-facility recommendations on assessments. Click "Get GPS Location" to capture current location, or leave blank if unavailable.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex gap-3 mt-2">
+      <button type="submit" class="btn-primary">
+        <i class="bi bi-check-lg"></i>
+        {% if patient %}Save Changes{% else %}Register Patient{% endif %}
+      </button>
+      <a href="{{ url_for('patients.list_patients') }}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getLocation() {
+  const btn = document.getElementById('gps-btn');
+  if (!navigator.geolocation) {
+    alert('Geolocation is not supported by your browser.');
+    return;
+  }
+  btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Locating...';
+  btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      document.getElementById('lat-field').value = lat;
+      document.getElementById('lng-field').value = lng;
+      document.getElementById('gps-coords-label').textContent = lat + ', ' + lng;
+      document.getElementById('gps-status-box').classList.remove('hidden');
+      btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Location Captured';
+      btn.classList.add('bg-white/40');
+    },
+    function(err) {
+      btn.innerHTML = '<i class="bi bi-crosshair2"></i> Get GPS Location';
+      btn.disabled = false;
+      alert('Could not get location: ' + err.message);
+    },
+    { timeout: 10000 }
+  );
+}
+</script>
+{% endblock %}

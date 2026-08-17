@@ -1,0 +1,897 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}
+  {% if current_user.role == 'admin' %}Administration Dashboard
+  {% elif current_user.role == 'clinician' %}Clinician Dashboard
+  {% elif current_user.role == 'lhw' %}Field Worker Dashboard
+  {% elif current_user.role == 'patient' %}My Health Dashboard
+  {% else %}Data Entry Dashboard{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+  {% if current_user.role == 'admin' %}System-wide overview, analytics, and management
+  {% elif current_user.role == 'clinician' %}Patient screening activity and clinical alerts
+  {% elif current_user.role == 'lhw' %}Your patients, follow-ups, and assessments
+  {% elif current_user.role == 'patient' %}Your personal health summary and assessment history
+  {% else %}Patient registration and assessment records{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{# =============================== ADMIN DASHBOARD =============================== #}
+{% if current_user.role == 'admin' %}
+
+<!-- KPI Row 1 -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Patients</span>
+      <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center"><i class="bi bi-people-fill text-blue-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ stats.total_patients }}</div>
+    <a href="{{ url_for('patients.list_patients') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View registry &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Active Users</span>
+      <div class="w-9 h-9 bg-indigo-50 rounded-lg flex items-center justify-center"><i class="bi bi-person-badge-fill text-indigo-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ admin_data.active_users }}</div>
+    <a href="{{ url_for('users.list_users') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">Manage users &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-red-200 border-l-4 border-l-red-500">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Pending Alerts</span>
+      <div class="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center"><i class="bi bi-bell-fill text-red-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-red-600">{{ stats.pending_alerts }}</div>
+    <a href="{{ url_for('alerts.list_alerts') }}?status=pending" class="text-xs text-red-600 hover:underline mt-1 inline-block">Review alerts &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-amber-200 border-l-4 border-l-amber-500">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Suicidal Ideation</span>
+      <div class="w-9 h-9 bg-amber-50 rounded-lg flex items-center justify-center"><i class="bi bi-exclamation-triangle-fill text-amber-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-amber-600">{{ admin_data.suicidal_alerts }}</div>
+    <a href="{{ url_for('alerts.list_alerts') }}" class="text-xs text-amber-600 hover:underline mt-1 inline-block">Urgent review &rarr;</a>
+  </div>
+</div>
+
+<!-- KPI Row 2 -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Assessments</span>
+      <div class="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center"><i class="bi bi-clipboard2-pulse-fill text-violet-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ stats.total_assessments }}</div>
+    <a href="{{ url_for('assessments.list_assessments') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View all &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Severe Cases</span>
+      <div class="w-9 h-9 bg-rose-50 rounded-lg flex items-center justify-center"><i class="bi bi-heart-pulse-fill text-rose-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-rose-600">{{ admin_data.severe_cases }}</div>
+    <a href="{{ url_for('assessments.list_assessments') }}?severity=severe" class="text-xs text-rose-600 hover:underline mt-1 inline-block">View cases &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Facilities</span>
+      <div class="w-9 h-9 bg-teal-50 rounded-lg flex items-center justify-center"><i class="bi bi-hospital-fill text-teal-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ admin_data.total_facilities }}</div>
+    <a href="{{ url_for('facilities.list_facilities') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">Manage &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Pending Referrals</span>
+      <div class="w-9 h-9 bg-orange-50 rounded-lg flex items-center justify-center"><i class="bi bi-arrow-left-right text-orange-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ stats.pending_referrals }}</div>
+    <a href="{{ url_for('referrals.list_referrals') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View all &rarr;</a>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">Severity Distribution</h3>
+    <p class="text-xs text-slate-400 mb-3">All assessments to date</p>
+    <div class="h-44"><canvas id="severityChart"></canvas></div>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 lg:col-span-2">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">Monthly Assessments</h3>
+    <p class="text-xs text-slate-400 mb-3">Last 6 months screening activity</p>
+    <div class="h-44"><canvas id="monthlyChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">Gender Distribution</h3>
+    <p class="text-xs text-slate-400 mb-3">Registered patients by gender</p>
+    <div class="h-44"><canvas id="genderChart"></canvas></div>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">Age Groups</h3>
+    <p class="text-xs text-slate-400 mb-3">Patient age distribution</p>
+    <div class="h-44"><canvas id="ageChart"></canvas></div>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <h3 class="text-sm font-semibold text-slate-700 mb-3">User Breakdown</h3>
+    <div class="space-y-2.5 mt-1">
+      {% for row in admin_data.user_breakdown %}
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-600 capitalize">{{ row.role.replace('_', ' ').title() }}</span>
+        <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">{{ row.cnt }}</span>
+      </div>
+      {% endfor %}
+      <div class="border-t border-slate-100 pt-2 mt-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700">Total Users</span>
+          <span class="text-xs font-bold text-blue-600">{{ admin_data.total_users }}</span>
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('users.list_users') }}" class="mt-3 text-xs text-blue-600 hover:underline inline-block">Manage users &rarr;</a>
+  </div>
+</div>
+
+<!-- Bottom Row: Alerts + Audit -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <!-- Critical Alerts -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">Critical Pending Alerts</h3>
+        <p class="text-xs text-slate-400">Suicidal ideation cases first</p>
+      </div>
+      <a href="{{ url_for('alerts.list_alerts') }}" class="text-xs text-blue-600 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for alert in admin_data.pending_alerts_list %}
+      <div class="px-5 py-3 flex items-start gap-3">
+        <span class="flex-shrink-0 mt-0.5 inline-flex items-center justify-center w-6 h-6 rounded-full
+          {% if alert.alert_type == 'suicidal_ideation' %}bg-red-100{% else %}bg-orange-100{% endif %}">
+          <i class="bi bi-{% if alert.alert_type == 'suicidal_ideation' %}exclamation-triangle-fill text-red-600{% else %}exclamation-circle text-orange-500{% endif %} text-xs"></i>
+        </span>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-slate-900">{{ alert.patient_name }} <span class="text-slate-400 font-normal text-[0.65rem]">({{ alert.patient_uid }})</span></div>
+          <div class="text-xs text-slate-500 truncate">{{ alert.message }}</div>
+        </div>
+        <form method="POST" action="{{ url_for('alerts.acknowledge', alert_id=alert.id) }}">
+          <button type="submit" class="text-xs px-2 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-600 rounded-md transition-colors">Ack</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center">
+        <i class="bi bi-check-circle-fill text-2xl text-emerald-400 block mb-1"></i>
+        <p class="text-sm text-slate-400">No pending alerts</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recent Audit Activity -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">Recent System Activity</h3>
+        <p class="text-xs text-slate-400">Latest audit log entries</p>
+      </div>
+      <a href="{{ url_for('audit.list_logs') }}" class="text-xs text-blue-600 hover:underline">Full log</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for log in admin_data.recent_audit %}
+      <div class="px-5 py-3 flex items-center gap-3">
+        <div class="w-6 h-6 flex-shrink-0 rounded-full bg-slate-100 flex items-center justify-center">
+          <i class="bi bi-{% if 'LOGIN' in log.action %}box-arrow-in-right{% elif 'CREATE' in log.action %}plus-circle{% elif 'UPDATE' in log.action %}pencil{% elif 'DELETE' in log.action %}trash{% else %}activity{% endif %} text-slate-500 text-xs"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-medium text-slate-800 truncate">{{ log.action.replace('_', ' ') }}</div>
+          <div class="text-xs text-slate-400 truncate">{{ log.user_name or 'System' }} &middot; {{ log.created_at[:16] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{# =============================== CLINICIAN DASHBOARD =============================== #}
+{% elif current_user.role == 'clinician' %}
+
+<!-- KPI Row -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Patients</span>
+      <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center"><i class="bi bi-people-fill text-blue-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ stats.total_patients }}</div>
+    <a href="{{ url_for('patients.list_patients') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View registry &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">My Assessments</span>
+      <div class="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center"><i class="bi bi-clipboard2-pulse-fill text-violet-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ clinician_data.my_assessments }}</div>
+    <a href="{{ url_for('assessments.list_assessments') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View all &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-red-200 border-l-4 border-l-red-500">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Pending Alerts</span>
+      <div class="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center"><i class="bi bi-bell-fill text-red-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-red-600">{{ stats.pending_alerts }}</div>
+    <a href="{{ url_for('alerts.list_alerts') }}" class="text-xs text-red-600 hover:underline mt-1 inline-block">Review now &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">My Referrals</span>
+      <div class="w-9 h-9 bg-teal-50 rounded-lg flex items-center justify-center"><i class="bi bi-arrow-left-right text-teal-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ clinician_data.my_referrals }}</div>
+    <a href="{{ url_for('referrals.list_referrals') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View all &rarr;</a>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">Severity Distribution</h3>
+    <p class="text-xs text-slate-400 mb-3">All patients assessed</p>
+    <div class="h-44"><canvas id="severityChart"></canvas></div>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 lg:col-span-2">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">Monthly Assessments Trend</h3>
+    <p class="text-xs text-slate-400 mb-3">Past 6 months</p>
+    <div class="h-44"><canvas id="monthlyChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+  <!-- Pending Alerts -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">Pending Alerts</h3>
+        <p class="text-xs text-slate-400">Priority: suicidal ideation first</p>
+      </div>
+      <a href="{{ url_for('alerts.list_alerts') }}" class="text-xs text-blue-600 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for alert in clinician_data.pending_alerts_list %}
+      <div class="px-5 py-3 flex items-start gap-3">
+        <span class="flex-shrink-0 mt-0.5 w-6 h-6 rounded-full inline-flex items-center justify-center
+          {% if alert.alert_type == 'suicidal_ideation' %}bg-red-100{% else %}bg-orange-100{% endif %}">
+          <i class="bi bi-{% if alert.alert_type == 'suicidal_ideation' %}exclamation-triangle-fill text-red-600{% else %}exclamation-circle text-orange-500{% endif %} text-xs"></i>
+        </span>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-slate-900">{{ alert.patient_name }} <span class="text-slate-400 font-normal">({{ alert.patient_uid }})</span></div>
+          <div class="text-xs text-slate-500 truncate">{{ alert.message }}</div>
+          <div class="text-xs text-slate-400 mt-0.5">{{ alert.created_at[:10] }}</div>
+        </div>
+        <form method="POST" action="{{ url_for('alerts.acknowledge', alert_id=alert.id) }}">
+          <button class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md">Ack</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center">
+        <i class="bi bi-check-circle-fill text-2xl text-emerald-400 block mb-1"></i>
+        <p class="text-sm text-slate-400">No pending alerts</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- My Recent Assessments -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">My Recent Assessments</h3>
+        <p class="text-xs text-slate-400">Latest PHQ-9 screenings by you</p>
+      </div>
+      <a href="{{ url_for('assessments.new_assessment') }}" class="text-xs text-blue-600 hover:underline">+ New</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for a in clinician_data.recent_assessments %}
+      <div class="px-5 py-3 flex items-center gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-slate-900">{{ a.patient_name }}</div>
+          <div class="text-xs text-slate-400">{{ a.patient_uid }} &middot; {{ a.assessed_at[:10] }}</div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span class="text-sm font-bold text-slate-900">{{ a.total_score }}</span>
+          <span class="badge
+            {% if a.severity == 'minimal' %}bg-green-100 text-green-800
+            {% elif a.severity == 'mild' %}bg-yellow-100 text-yellow-800
+            {% elif a.severity == 'moderate' %}bg-orange-100 text-orange-800
+            {% elif a.severity == 'moderately_severe' %}bg-red-100 text-red-800
+            {% else %}bg-red-200 text-red-900 font-semibold{% endif %}">
+            {{ a.severity.replace('_',' ').title() }}
+          </span>
+        </div>
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center text-sm text-slate-400">No assessments recorded yet</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Upcoming Follow-ups -->
+{% if clinician_data.upcoming_followups %}
+<div class="bg-white rounded-xl shadow-sm border border-slate-100">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h3 class="text-sm font-semibold text-slate-700">Upcoming Follow-ups (Next 14 Days)</h3>
+      <p class="text-xs text-slate-400">Scheduled patients due soon</p>
+    </div>
+    <a href="{{ url_for('followups.list_followups') }}" class="text-xs text-blue-600 hover:underline">View all</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-100 text-left">
+        <tr>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Patient</th>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Scheduled Date</th>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Notes</th>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for f in clinician_data.upcoming_followups %}
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="px-5 py-3 text-xs font-semibold text-slate-800">{{ f.patient_name }}<br><span class="text-slate-400 font-normal">{{ f.patient_uid }}</span></td>
+          <td class="px-5 py-3 text-xs text-slate-700">{{ f.scheduled_date }}</td>
+          <td class="px-5 py-3 text-xs text-slate-500 truncate max-w-xs">{{ f.notes or '—' }}</td>
+          <td class="px-5 py-3">
+            <form method="POST" action="{{ url_for('followups.complete', followup_id=f.id) }}">
+              <button class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors font-medium">Complete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{# =============================== LHW DASHBOARD =============================== #}
+{% elif current_user.role == 'lhw' %}
+
+<!-- LHW KPI Row -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">My Patients</span>
+      <div class="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center"><i class="bi bi-people-fill text-emerald-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ lhw_data.my_patients }}</div>
+    <a href="{{ url_for('patients.list_patients') }}" class="text-xs text-emerald-600 hover:underline mt-1 inline-block">View registry &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">My Assessments</span>
+      <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center"><i class="bi bi-clipboard2-pulse-fill text-blue-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ lhw_data.my_assessments }}</div>
+    <a href="{{ url_for('assessments.new_assessment') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">New assessment &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-amber-200 border-l-4 border-l-amber-500">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Pending Follow-ups</span>
+      <div class="w-9 h-9 bg-amber-50 rounded-lg flex items-center justify-center"><i class="bi bi-calendar-check-fill text-amber-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-amber-600">{{ lhw_data.my_followups_pending }}</div>
+    <a href="{{ url_for('followups.list_followups') }}" class="text-xs text-amber-600 hover:underline mt-1 inline-block">View schedule &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Missed Follow-ups</span>
+      <div class="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center"><i class="bi bi-calendar-x-fill text-red-500"></i></div>
+    </div>
+    <div class="text-3xl font-bold {% if lhw_data.my_followups_missed > 0 %}text-red-600{% else %}text-slate-900{% endif %}">{{ lhw_data.my_followups_missed }}</div>
+    <a href="{{ url_for('followups.list_followups') }}?status=missed" class="text-xs text-red-500 hover:underline mt-1 inline-block">Review missed &rarr;</a>
+  </div>
+</div>
+
+<!-- Charts + Quick Actions Row -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+  <!-- My Severity Chart -->
+  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <h3 class="text-sm font-semibold text-slate-700 mb-1">My Patients Severity</h3>
+    <p class="text-xs text-slate-400 mb-3">Based on my assessments</p>
+    <div class="h-44"><canvas id="severityChart"></canvas></div>
+  </div>
+
+  <!-- Upcoming Follow-ups -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 lg:col-span-2">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">Upcoming Follow-ups</h3>
+        <p class="text-xs text-slate-400">Scheduled home visits</p>
+      </div>
+      <a href="{{ url_for('followups.new_followup') }}" class="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-colors font-medium">+ Schedule</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for f in lhw_data.upcoming_followups %}
+      <div class="px-5 py-3 flex items-center gap-3">
+        <div class="w-10 h-10 bg-emerald-50 rounded-lg flex-shrink-0 flex flex-col items-center justify-center">
+          <span class="text-emerald-700 text-xs font-bold leading-none">{{ f.scheduled_date[8:10] }}</span>
+          <span class="text-emerald-600 text-[0.6rem] leading-none">{{ f.scheduled_date[5:7] }}/{{ f.scheduled_date[:4] }}</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-slate-900">{{ f.patient_name }}</div>
+          <div class="text-xs text-slate-400">{{ f.patient_uid }} &middot; {{ f.age }}y, {{ f.gender.title() }}</div>
+          {% if f.notes %}<div class="text-xs text-slate-500 truncate mt-0.5">{{ f.notes }}</div>{% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('followups.complete', followup_id=f.id) }}">
+          <button class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors">Done</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center">
+        <i class="bi bi-calendar-check text-2xl text-emerald-400 block mb-1"></i>
+        <p class="text-sm text-slate-400">No upcoming follow-ups</p>
+        <a href="{{ url_for('followups.new_followup') }}" class="text-xs text-emerald-600 hover:underline">Schedule one now</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- My Patients + Recent Assessments -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <!-- My Patients List -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">My Patients</h3>
+        <p class="text-xs text-slate-400">Patients you registered</p>
+      </div>
+      <a href="{{ url_for('patients.new_patient') }}" class="text-xs text-emerald-600 hover:underline">+ Register</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for p in lhw_data.my_patients_list %}
+      <div class="px-5 py-3 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-emerald-100 flex-shrink-0 flex items-center justify-center">
+          <span class="text-emerald-700 text-xs font-bold">{{ p.name[0].upper() }}</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-slate-900 truncate">{{ p.name }}</div>
+          <div class="text-xs text-slate-400">{{ p.patient_uid }} &middot; {{ p.age }}y {{ p.gender.title() }}</div>
+        </div>
+        {% if p.latest_severity %}
+        <span class="badge flex-shrink-0
+          {% if p.latest_severity == 'minimal' %}bg-green-100 text-green-800
+          {% elif p.latest_severity == 'mild' %}bg-yellow-100 text-yellow-800
+          {% elif p.latest_severity == 'moderate' %}bg-orange-100 text-orange-800
+          {% elif p.latest_severity == 'moderately_severe' %}bg-red-100 text-red-800
+          {% else %}bg-red-200 text-red-900{% endif %}">
+          {{ p.latest_severity.replace('_',' ').title() }}
+        </span>
+        {% else %}
+        <span class="badge bg-slate-100 text-slate-500 flex-shrink-0">No PHQ-9</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center">
+        <i class="bi bi-people text-2xl text-slate-300 block mb-1"></i>
+        <p class="text-sm text-slate-400">No patients registered yet</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recent Assessments -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">My Recent Assessments</h3>
+        <p class="text-xs text-slate-400">PHQ-9 screenings you conducted</p>
+      </div>
+      <a href="{{ url_for('assessments.new_assessment') }}" class="text-xs text-emerald-600 hover:underline">+ New</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for a in lhw_data.my_recent_assessments %}
+      <div class="px-5 py-3 flex items-center gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-slate-900">{{ a.patient_name }}</div>
+          <div class="text-xs text-slate-400">{{ a.patient_uid }} &middot; {{ a.assessed_at[:10] }}</div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span class="text-sm font-bold text-slate-900">{{ a.total_score }}</span>
+          <span class="badge
+            {% if a.severity == 'minimal' %}bg-green-100 text-green-800
+            {% elif a.severity == 'mild' %}bg-yellow-100 text-yellow-800
+            {% elif a.severity == 'moderate' %}bg-orange-100 text-orange-800
+            {% elif a.severity == 'moderately_severe' %}bg-red-100 text-red-800
+            {% else %}bg-red-200 text-red-900{% endif %}">
+            {{ a.severity.replace('_',' ').title() }}
+          </span>
+        </div>
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center text-sm text-slate-400">No assessments conducted yet</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{# =============================== PATIENT SELF-SERVICE DASHBOARD =============================== #}
+{% elif current_user.role == 'patient' %}
+
+{% if patient_data %}
+<!-- Welcome Banner -->
+<div class="mb-5 bg-gradient-to-r from-teal-600 to-teal-700 rounded-xl p-5 text-white">
+  <div class="flex items-center gap-4">
+    <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+      <i class="bi bi-person-heart text-2xl"></i>
+    </div>
+    <div>
+      <h2 class="font-semibold text-base">Welcome, {{ current_user.full_name.split()[0] }}</h2>
+      <p class="text-teal-200 text-sm">
+        {% if patient_data.my_record %}Patient ID: <span class="font-mono font-semibold">{{ patient_data.my_record.patient_uid }}</span> &middot; {% endif %}
+        {{ patient_data.total_assessments }} {% if patient_data.total_assessments == 1 %}assessment{% else %}assessments{% endif %} on record
+      </p>
+    </div>
+    {% if current_user.patient_id %}
+    <a href="{{ url_for('patients.detail', patient_id=current_user.patient_id) }}" class="ml-auto text-teal-200 hover:text-white text-xs flex items-center gap-1 border border-teal-400/40 rounded-lg px-3 py-2 transition-colors">
+      <i class="bi bi-person-vcard-fill"></i> View My Record
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Assessments</span>
+      <div class="w-9 h-9 bg-teal-50 rounded-lg flex items-center justify-center"><i class="bi bi-clipboard2-pulse-fill text-teal-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ patient_data.total_assessments }}</div>
+    <span class="text-xs text-slate-400 mt-1 inline-block">PHQ-9 / GAD-7 screenings</span>
+  </div>
+
+  {% if patient_data.latest_assessment %}
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100 border-l-4
+    {% set sev = patient_data.latest_assessment.severity %}
+    {% if sev == 'minimal' %}border-l-green-400
+    {% elif sev == 'mild' %}border-l-yellow-400
+    {% elif sev == 'moderate' %}border-l-orange-400
+    {% else %}border-l-red-400{% endif %}">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Latest PHQ-9 Score</span>
+      <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center"><i class="bi bi-heart-pulse-fill text-blue-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ patient_data.latest_assessment.total_score }}</div>
+    <span class="badge severity-{{ patient_data.latest_assessment.severity }} mt-1">{{ patient_data.latest_assessment.severity | replace('_', ' ') | title }}</span>
+  </div>
+
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Last Screening Date</span>
+      <div class="w-9 h-9 bg-indigo-50 rounded-lg flex items-center justify-center"><i class="bi bi-calendar-check-fill text-indigo-600"></i></div>
+    </div>
+    <div class="text-xl font-bold text-slate-900">{{ patient_data.latest_assessment.assessed_at[:10] }}</div>
+    <span class="text-xs text-slate-400 mt-1 inline-block">Most recent assessment</span>
+  </div>
+  {% else %}
+  <div class="sm:col-span-2 bg-amber-50 border border-amber-200 rounded-xl p-5 flex items-center gap-4">
+    <div class="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
+      <i class="bi bi-info-circle-fill text-amber-500 text-lg"></i>
+    </div>
+    <div>
+      <div class="font-medium text-amber-900 text-sm">No assessments yet</div>
+      <div class="text-amber-700 text-xs mt-0.5">Your clinician or LHW will conduct your first PHQ-9 screening.</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Assessment History + Follow-ups -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+
+  <!-- Assessment History -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700">Assessment History</h3>
+        <p class="text-xs text-slate-400">Your PHQ-9 / GAD-7 screenings</p>
+      </div>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for a in patient_data.assessment_history %}
+      <div class="px-5 py-3 hover:bg-slate-50 transition-colors">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">PHQ-9: {{ a.total_score }}
+              {% if a.gad7_total is not none %}&nbsp;&middot;&nbsp;GAD-7: {{ a.gad7_total }}{% endif %}
+            </div>
+            <div class="text-xs text-slate-400 mt-0.5">{{ a.assessed_at[:10] }}</div>
+          </div>
+          <span class="badge severity-{{ a.severity }}">{{ a.severity | replace('_', ' ') | title }}</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center text-sm text-slate-400">No assessments on record yet</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Upcoming Follow-ups -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h3 class="text-sm font-semibold text-slate-700">Upcoming Appointments</h3>
+      <p class="text-xs text-slate-400">Your scheduled follow-up visits</p>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for f in patient_data.upcoming_followups %}
+      <div class="px-5 py-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center flex-shrink-0">
+            <i class="bi bi-calendar-check-fill text-teal-600 text-xs"></i>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-800">{{ f.scheduled_date }}</div>
+            <div class="text-xs text-slate-400 mt-0.5">{{ f.followup_type | replace('_', ' ') | title if f.followup_type else 'Follow-up Visit' }}</div>
+          </div>
+          <span class="ml-auto bg-teal-100 text-teal-700 text-[0.65rem] font-semibold px-2 py-0.5 rounded-full">Scheduled</span>
+        </div>
+        {% if f.notes %}
+        <div class="text-xs text-slate-500 mt-1 pl-11">{{ f.notes }}</div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center text-sm text-slate-400">No upcoming appointments scheduled</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Nearby Facilities -->
+<div class="bg-white rounded-xl shadow-sm border border-slate-100">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h3 class="text-sm font-semibold text-slate-700">Mental Health Facilities — Lahore</h3>
+      <p class="text-xs text-slate-400">IPH-affiliated clinics and hospitals</p>
+    </div>
+    <a href="{{ url_for('facilities.list_facilities') }}" class="text-xs text-blue-600 hover:underline">View all</a>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 divide-x divide-y divide-slate-100">
+    {% for fac in patient_data.nearby_facilities %}
+    <div class="p-4">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i class="bi bi-hospital-fill text-blue-600 text-xs"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-slate-800 leading-tight">{{ fac.name }}</div>
+          {% if fac.address %}<div class="text-xs text-slate-400 mt-0.5 truncate">{{ fac.address }}</div>{% endif %}
+          {% if fac.phone %}<div class="text-xs text-teal-600 mt-1"><i class="bi bi-telephone-fill mr-1"></i>{{ fac.phone }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-span-3 px-5 py-8 text-center text-sm text-slate-400">No facilities registered yet</div>
+    {% endfor %}
+  </div>
+</div>
+
+{% else %}
+<div class="flex flex-col items-center justify-center py-20 text-center">
+  <div class="w-16 h-16 bg-teal-50 rounded-2xl flex items-center justify-center mb-4">
+    <i class="bi bi-clipboard2-heart text-teal-500 text-2xl"></i>
+  </div>
+  <h3 class="text-slate-700 font-semibold text-lg">Welcome, {{ current_user.full_name.split()[0] }}!</h3>
+  <p class="text-slate-400 text-sm mt-2 max-w-xs">Take your first self-assessment to start tracking your mental health. Your history and results will appear here.</p>
+  <a href="{{ url_for('my_health.new_assessment') }}" class="mt-5 inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-colors">
+    <i class="bi bi-play-circle"></i> Start My Assessment
+  </a>
+</div>
+{% endif %}
+
+{# =============================== DATA ENTRY DASHBOARD =============================== #}
+{% else %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Patients</span>
+      <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center"><i class="bi bi-people-fill text-blue-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ stats.total_patients }}</div>
+    <a href="{{ url_for('patients.list_patients') }}" class="text-xs text-blue-600 hover:underline mt-1 inline-block">View all &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">My Registrations</span>
+      <div class="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center"><i class="bi bi-person-plus-fill text-violet-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ data_entry_data.my_registrations }}</div>
+    <a href="{{ url_for('patients.new_patient') }}" class="text-xs text-violet-600 hover:underline mt-1 inline-block">Register new &rarr;</a>
+  </div>
+  <div class="stat-card bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500 uppercase tracking-wide">Registered Today</span>
+      <div class="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center"><i class="bi bi-calendar-check-fill text-emerald-600"></i></div>
+    </div>
+    <div class="text-3xl font-bold text-slate-900">{{ data_entry_data.today_count }}</div>
+    <span class="text-xs text-slate-400 mt-1 inline-block">Today's entries</span>
+  </div>
+</div>
+
+<!-- Quick Action Cards -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+  <a href="{{ url_for('patients.new_patient') }}" class="block bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-6 shadow-sm transition-colors group">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+        <i class="bi bi-person-plus-fill text-2xl"></i>
+      </div>
+      <div>
+        <div class="font-semibold text-base">Register New Patient</div>
+        <div class="text-blue-200 text-sm">Add a new patient to the registry with IPH ID</div>
+      </div>
+      <i class="bi bi-arrow-right ml-auto text-blue-300 group-hover:translate-x-1 transition-transform"></i>
+    </div>
+  </a>
+  <a href="{{ url_for('assessments.new_assessment') }}" class="block bg-violet-600 hover:bg-violet-700 text-white rounded-xl p-6 shadow-sm transition-colors group">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+        <i class="bi bi-clipboard2-plus-fill text-2xl"></i>
+      </div>
+      <div>
+        <div class="font-semibold text-base">New PHQ-9 Assessment</div>
+        <div class="text-violet-200 text-sm">Record a new depression screening for a patient</div>
+      </div>
+      <i class="bi bi-arrow-right ml-auto text-violet-300 group-hover:translate-x-1 transition-transform"></i>
+    </div>
+  </a>
+</div>
+
+<!-- Recently Registered -->
+<div class="bg-white rounded-xl shadow-sm border border-slate-100">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h3 class="text-sm font-semibold text-slate-700">Recently Registered by Me</h3>
+      <p class="text-xs text-slate-400">Last 10 patients you entered</p>
+    </div>
+    <a href="{{ url_for('patients.list_patients') }}" class="text-xs text-blue-600 hover:underline">View all</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-100 text-left">
+        <tr>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Patient ID</th>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Name</th>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Age / Gender</th>
+          <th class="px-5 py-3 text-xs font-semibold text-slate-500">Registered</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for p in data_entry_data.recent_registered %}
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="px-5 py-3">
+            <a href="{{ url_for('patients.detail', patient_id=p.id) }}" class="text-xs font-mono text-blue-600 hover:underline">{{ p.patient_uid }}</a>
+          </td>
+          <td class="px-5 py-3 text-xs font-medium text-slate-900">{{ p.name }}</td>
+          <td class="px-5 py-3 text-xs text-slate-500">{{ p.age }}y &middot; {{ p.gender.title() }}</td>
+          <td class="px-5 py-3 text-xs text-slate-400">{{ p.created_at[:10] }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="px-5 py-8 text-center text-sm text-slate-400">No patients registered yet</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sevKeys = ['minimal','mild','moderate','moderately_severe','severe'];
+const sevLabels = ['Minimal','Mild','Moderate','Mod. Severe','Severe'];
+const sevColors = ['#22c55e','#eab308','#f97316','#ef4444','#7f1d1d'];
+
+{% if current_user.role == 'admin' %}
+const sevData = {{ severity_data | tojson }};
+const monthlyData = {{ monthly_counts | tojson }};
+const genderData = {{ admin_data.gender_dist | tojson }};
+const ageData = {{ admin_data.age_dist | tojson }};
+{% elif current_user.role == 'clinician' %}
+const sevData = {{ severity_data | tojson }};
+const monthlyData = {{ monthly_counts | tojson }};
+{% elif current_user.role == 'lhw' %}
+const sevData = {{ lhw_data.my_severity_data | tojson }};
+{% endif %}
+
+{% if current_user.role in ('admin', 'clinician', 'lhw') %}
+new Chart(document.getElementById('severityChart'), {
+  type: 'doughnut',
+  data: {
+    labels: sevLabels,
+    datasets: [{
+      data: sevKeys.map(k => sevData[k] || 0),
+      backgroundColor: sevColors,
+      borderWidth: 2,
+      borderColor: '#fff',
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 6 } }
+    }
+  }
+});
+{% endif %}
+
+{% if current_user.role in ('admin', 'clinician') %}
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'bar',
+  data: {
+    labels: monthlyData.map(d => d.month),
+    datasets: [{
+      label: 'Assessments',
+      data: monthlyData.map(d => d.cnt),
+      backgroundColor: 'rgba(59,130,246,0.75)',
+      borderColor: 'rgb(59,130,246)',
+      borderWidth: 1,
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+{% endif %}
+
+{% if current_user.role == 'admin' %}
+new Chart(document.getElementById('genderChart'), {
+  type: 'pie',
+  data: {
+    labels: genderData.map(d => d.gender.charAt(0).toUpperCase() + d.gender.slice(1)),
+    datasets: [{
+      data: genderData.map(d => d.cnt),
+      backgroundColor: ['#3b82f6','#ec4899','#94a3b8'],
+      borderWidth: 2, borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 6 } } }
+  }
+});
+
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: {
+    labels: ageData.map(d => d.age_group),
+    datasets: [{
+      label: 'Patients',
+      data: ageData.map(d => d.cnt),
+      backgroundColor: '#8b5cf6',
+      borderRadius: 5
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

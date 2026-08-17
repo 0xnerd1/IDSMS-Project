@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Analytics &amp; Reports{% endblock %}
+{% block page_subtitle_content %}Aggregated screening data and program insights{% endblock %}
+
+{% block content %}
+<!-- Summary KPIs -->
+<div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+  <div class="stat-card text-center">
+    <div class="text-2xl font-bold text-slate-900">{{ summary.total_patients }}</div>
+    <div class="text-xs text-slate-500 mt-1">Total Patients</div>
+  </div>
+  <div class="stat-card text-center">
+    <div class="text-2xl font-bold text-slate-900">{{ summary.total_assessments }}</div>
+    <div class="text-xs text-slate-500 mt-1">Assessments</div>
+  </div>
+  <div class="stat-card text-center">
+    <div class="text-2xl font-bold text-red-600">{{ summary.pending_alerts }}</div>
+    <div class="text-xs text-slate-500 mt-1">Pending Alerts</div>
+  </div>
+  <div class="stat-card text-center">
+    <div class="text-2xl font-bold text-slate-900">{{ summary.total_referrals }}</div>
+    <div class="text-xs text-slate-500 mt-1">Referrals</div>
+  </div>
+  <div class="stat-card text-center">
+    <div class="text-2xl font-bold text-slate-900">{{ "%.1f"|format(summary.avg_score) }}</div>
+    <div class="text-xs text-slate-500 mt-1">Avg PHQ-9 Score</div>
+  </div>
+  <div class="stat-card text-center border-l-4 border-red-500">
+    <div class="text-2xl font-bold text-red-600">{{ summary.severe_cases }}</div>
+    <div class="text-xs text-slate-500 mt-1">Severe Cases</div>
+  </div>
+</div>
+
+<!-- Charts row 1 -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-4">Severity Distribution</h3>
+    <div class="relative h-56">
+      <canvas id="sevChart"></canvas>
+    </div>
+  </div>
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-4">Gender Distribution</h3>
+    <div class="relative h-56">
+      <canvas id="genderChart"></canvas>
+    </div>
+  </div>
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-4">Age Group Distribution</h3>
+    <div class="relative h-56">
+      <canvas id="ageChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly trend -->
+<div class="card p-5 mb-4">
+  <h3 class="text-sm font-semibold text-slate-700 mb-4">Monthly Assessment Trend &amp; Average Score (Last 12 Months)</h3>
+  <div class="relative h-56">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+
+<!-- Top scorers & referral stats -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div class="card">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h3 class="text-sm font-semibold text-slate-700">Highest PHQ-9 Scores</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr>
+            <th class="table-header">Patient</th>
+            <th class="table-header">Score</th>
+            <th class="table-header">Severity</th>
+            <th class="table-header">Date</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in top_scorers %}
+          <tr class="hover:bg-slate-50">
+            <td class="table-cell">
+              <div class="font-medium text-slate-900">{{ r.name }}</div>
+              <div class="text-xs text-blue-700 font-medium tracking-wide">{{ r.patient_uid }}</div>
+            </td>
+            <td class="table-cell font-bold text-slate-900">{{ r.total_score }}</td>
+            <td class="table-cell">
+              <span class="badge {{ severity_badge.get(r.severity, 'bg-slate-100 text-slate-700') }}">
+                {{ severity_display.get(r.severity, r.severity) }}
+              </span>
+            </td>
+            <td class="table-cell text-slate-400 text-xs">{{ r.assessed_at[:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h3 class="text-sm font-semibold text-slate-700">Referrals by Facility</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr>
+            <th class="table-header">Facility</th>
+            <th class="table-header">Status</th>
+            <th class="table-header">Count</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in referral_stats[:10] %}
+          <tr class="hover:bg-slate-50">
+            <td class="table-cell text-sm text-slate-700">{{ r.facility_name or 'Unknown' }}</td>
+            <td class="table-cell">
+              <span class="badge
+                {% if r.status == 'pending' %}bg-yellow-100 text-yellow-800
+                {% elif r.status == 'accepted' %}bg-blue-100 text-blue-800
+                {% elif r.status == 'completed' %}bg-green-100 text-green-800
+                {% else %}bg-red-100 text-red-800{% endif %}">
+                {{ r.status.title() }}
+              </span>
+            </td>
+            <td class="table-cell font-bold text-slate-900">{{ r.cnt }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sevKeys = {{ severity_keys | tojson }};
+const sevDisplay = {{ severity_display | tojson }};
+const sevData = {{ severity_data | tojson }};
+const sevColors = ['#22c55e', '#eab308', '#f97316', '#ef4444', '#991b1b'];
+
+new Chart(document.getElementById('sevChart'), {
+  type: 'doughnut',
+  data: {
+    labels: sevKeys.map(k => sevDisplay[k]),
+    datasets: [{ data: sevKeys.map(k => sevData[k] || 0), backgroundColor: sevColors, borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 8 } } } }
+});
+
+const genderData = {{ gender_dist | tojson }};
+new Chart(document.getElementById('genderChart'), {
+  type: 'pie',
+  data: {
+    labels: genderData.map(d => d.gender),
+    datasets: [{ data: genderData.map(d => d.cnt), backgroundColor: ['#3b82f6','#ec4899','#8b5cf6'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 8 } } } }
+});
+
+const ageData = {{ age_dist | tojson }};
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: {
+    labels: ageData.map(d => d.age_group),
+    datasets: [{ label: 'Patients', data: ageData.map(d => d.cnt), backgroundColor: 'rgba(99,102,241,0.7)', borderColor: 'rgb(99,102,241)', borderWidth: 1, borderRadius: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+
+const trendData = {{ monthly_trend | tojson }};
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trendData.map(d => d.month),
+    datasets: [
+      { label: 'Assessments', data: trendData.map(d => d.cnt), borderColor: 'rgb(59,130,246)', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.3, fill: true, yAxisID: 'y' },
+      { label: 'Avg Score', data: trendData.map(d => Math.round(d.avg_score * 10) / 10), borderColor: 'rgb(239,68,68)', backgroundColor: 'transparent', tension: 0.3, borderDash: [4,4], yAxisID: 'y1' }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    scales: {
+      y: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Count' } },
+      y1: { type: 'linear', position: 'right', beginAtZero: true, max: 27, title: { display: true, text: 'Avg Score' }, grid: { drawOnChartArea: false } }
+    },
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+</script>
+{% endblock %}

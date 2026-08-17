@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#060e1e">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — IDSMS</title>
+  <style>html,body{background:#060e1e;margin:0;padding:0}</style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; }
+
+    /* Inputs */
+    .input-wrap { position: relative; }
+    .input-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: rgba(255,255,255,0.3); font-size: 0.85rem; pointer-events: none;
+      transition: color 0.2s;
+    }
+    .input-field {
+      width: 100%; padding: 0.78rem 2.8rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: #fff; border-radius: 12px; font-size: 0.875rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .input-field::placeholder { color: rgba(255,255,255,0.25); }
+    .input-field:focus {
+      border-color: rgba(59,130,246,0.7);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+      background: rgba(255,255,255,0.07);
+    }
+    .input-field:focus + .input-icon-label .input-icon,
+    .input-wrap:focus-within .input-icon { color: rgba(99,155,255,0.8); }
+
+    /* Button */
+    .btn-primary {
+      width: 100%; padding: 0.82rem;
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: #fff; border: none; border-radius: 12px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: all 0.25s; font-family: 'Inter', sans-serif;
+      letter-spacing: 0.015em; position: relative; overflow: hidden;
+    }
+    .btn-primary::before {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(37,99,235,0.45);
+    }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Glows & Left panel */
+    .brand-glow { filter: drop-shadow(0 0 30px rgba(59,130,246,0.4)); }
+    .left-panel {
+      background: linear-gradient(155deg, #0c1c44 0%, #070f22 55%, #060e1e 100%);
+      position: relative; overflow: hidden;
+    }
+    .left-panel::before {
+      content:''; position:absolute; top:-100px; right:-100px;
+      width:420px; height:420px; border-radius:50%;
+      background: radial-gradient(circle, rgba(59,130,246,0.13) 0%, transparent 68%);
+    }
+    .left-panel::after {
+      content:''; position:absolute; bottom:-80px; left:-80px;
+      width:320px; height:320px; border-radius:50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 68%);
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px; padding: 1rem 1.1rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .stat-card:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.12); }
+
+    /* Floating animation */
+    @keyframes floatY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    .float-anim { animation: floatY 6s ease-in-out infinite; }
+
+    /* Custom checkbox */
+    .check-box {
+      display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+    }
+    .check-box input[type=checkbox] { display: none; }
+    .check-box .tick {
+      width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 5px;
+      background: rgba(255,255,255,0.05);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.18s;
+    }
+    .check-box input[type=checkbox]:checked ~ .tick-wrap .tick,
+    .check-box .tick.checked {
+      background: #2563eb; border-color: #3b82f6;
+    }
+    .check-box .tick i { color: #fff; font-size: 0.65rem; opacity: 0; transition: opacity 0.15s; }
+    .check-box input[type=checkbox]:checked ~ .tick-wrap .tick i { opacity: 1; }
+    .check-label { font-size: 0.78rem; color: rgba(255,255,255,0.45); line-height: 1.5; user-select: none; }
+    .check-label a { color: rgba(99,155,255,0.9); text-decoration: none; }
+    .check-label a:hover { color: #93c5fd; }
+
+    /* Divider */
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 1.5rem 0 0; }
+  </style>
+</head>
+<body class="min-h-screen flex items-stretch">
+
+<div class="flex w-full min-h-screen">
+
+  <!-- ── Left Branding Panel ── -->
+  <div class="left-panel hidden lg:flex flex-col justify-between w-1/2 p-12 relative z-10">
+
+    <!-- Logo -->
+    <div>
+      <div class="flex items-center gap-3 mb-1">
+        <div class="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center brand-glow">
+          <i class="bi bi-heart-pulse-fill text-white text-xl"></i>
+        </div>
+        <div>
+          <span class="text-white font-bold text-xl tracking-tight block leading-tight">IDSMS</span>
+          <span class="text-slate-500 text-[0.65rem] font-medium uppercase tracking-widest">Institute of Public Health, Lahore</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero content -->
+    <div class="float-anim">
+      <div class="mb-9">
+        <div class="inline-flex items-center gap-2 bg-blue-600/15 border border-blue-500/25 rounded-full px-4 py-1.5 mb-7">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block"></span>
+          <span class="text-blue-300 text-xs font-medium">Clinical System Active</span>
+        </div>
+        <h2 class="text-[2.6rem] font-extrabold text-white leading-tight mb-4 tracking-tight">
+          Integrated Depression<br>
+          <span class="text-transparent bg-clip-text" style="background-image:linear-gradient(90deg,#60a5fa,#818cf8)">Screening &amp; Management</span>
+        </h2>
+        <p class="text-slate-400 text-sm leading-relaxed max-w-xs">
+          A comprehensive platform for mental health screening, patient management, and clinical decision support across Punjab's public health network.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="stat-card">
+          <div class="text-blue-400 text-lg font-bold mb-0.5">PHQ-9</div>
+          <div class="text-slate-500 text-xs">Validated Screening</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-emerald-400 text-lg font-bold mb-0.5">You Matter</div>
+          <div class="text-slate-500 text-xs">Your mental peace is our priority</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-violet-400 text-lg font-bold mb-0.5">Live</div>
+          <div class="text-slate-500 text-xs">Alerts &amp; Follow-ups</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <p class="text-slate-700 text-xs">© 2026 Institute of Public Health, Lahore. Supporting Mental Wellbeing Across Punjab.</p>
+  </div>
+
+  <!-- ── Right Form Panel ── -->
+  <div class="flex-1 flex flex-col items-center justify-center px-6 py-10" style="background:#060e1e">
+
+    <!-- Mobile logo -->
+    <div class="lg:hidden text-center mb-9">
+      <div class="inline-flex items-center justify-center w-14 h-14 bg-blue-600 rounded-2xl mb-3 brand-glow">
+        <i class="bi bi-heart-pulse-fill text-white text-2xl"></i>
+      </div>
+      <h1 class="text-xl font-bold text-white">IDSMS</h1>
+      <p class="text-slate-500 text-xs mt-1">Institute of Public Health, Lahore</p>
+    </div>
+
+    <div class="w-full max-w-sm">
+
+      <!-- Heading -->
+      <div class="mb-8">
+        <h2 class="text-[1.65rem] font-bold text-white tracking-tight">Welcome back</h2>
+        <p class="text-slate-500 text-sm mt-1.5">Sign in to access your clinical dashboard</p>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="mb-5 space-y-2">
+        {% for category, message in messages %}
+        <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm
+          {% if category == 'danger' %}bg-red-500/10 text-red-300 border border-red-500/25
+          {% elif category == 'warning' %}bg-amber-500/10 text-amber-300 border border-amber-500/25
+          {% else %}bg-blue-500/10 text-blue-300 border border-blue-500/25{% endif %}">
+          <i class="bi bi-{% if category == 'danger' %}x-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} flex-shrink-0 text-sm"></i>
+          <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <!-- Form -->
+      <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4" id="login-form">
+
+        <!-- Email -->
+        <div>
+          <label for="email" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Email Address</label>
+          <div class="input-wrap">
+            <i class="bi bi-envelope input-icon"></i>
+            <input type="email" id="email" name="email" required autocomplete="email"
+              class="input-field" placeholder="user@iph.gov.pk">
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div>
+          <label for="password" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Password</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" id="password" name="password" required autocomplete="current-password"
+              class="input-field" placeholder="Enter your password" style="padding-right:2.8rem">
+            <button type="button" onclick="togglePwd()" tabindex="-1"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors p-1">
+              <i class="bi bi-eye text-sm" id="pwd-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Terms acceptance -->
+        <div class="pt-1">
+          <label class="check-box" id="terms-label">
+            <input type="checkbox" id="terms-cb" onchange="toggleCheck()">
+            <span class="tick-wrap">
+              <span class="tick" id="tick-el">
+                <i class="bi bi-check2"></i>
+              </span>
+            </span>
+            <span class="check-label">
+              I acknowledge this is a <strong style="color:rgba(255,255,255,0.6)">confidential clinical system</strong> and agree to the
+              <a href="#">terms of use</a> &amp; <a href="#">privacy policy</a>
+            </span>
+          </label>
+        </div>
+
+        <!-- Sign In button -->
+        <div class="pt-1">
+          <button type="submit" class="btn-primary" id="sign-in-btn" disabled>
+            <span class="relative z-10">Sign In &ensp;<i class="bi bi-arrow-right-short"></i></span>
+          </button>
+        </div>
+
+      </form>
+
+      <hr class="divider">
+
+      <div class="mt-5 text-center">
+        <p class="text-slate-500 text-sm">
+          Don't have an account?
+          <a href="{{ url_for('auth.register') }}" class="text-blue-400 hover:text-blue-300 font-semibold ml-1 transition-colors">Create account</a>
+        </p>
+      </div>
+
+      <div class="mt-5 flex items-center justify-center gap-2">
+        <i class="bi bi-shield-lock-fill text-slate-700 text-xs"></i>
+        <p class="text-slate-700 text-xs">Secured &amp; Confidential &mdash; Institute of Public Health, Lahore</p>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* Password toggle */
+function togglePwd() {
+  const input = document.getElementById('password');
+  const eye   = document.getElementById('pwd-eye');
+  if (input.type === 'password') {
+    input.type = 'text';
+    eye.className = 'bi bi-eye-slash text-sm';
+  } else {
+    input.type = 'password';
+    eye.className = 'bi bi-eye text-sm';
+  }
+}
+
+/* Terms checkbox */
+function toggleCheck() {
+  const cb   = document.getElementById('terms-cb');
+  const tick = document.getElementById('tick-el');
+  const btn  = document.getElementById('sign-in-btn');
+  const icon = tick.querySelector('i');
+  if (cb.checked) {
+    tick.style.background = '#2563eb';
+    tick.style.borderColor = '#3b82f6';
+    icon.style.opacity = '1';
+    btn.disabled = false;
+  } else {
+    tick.style.background = '';
+    tick.style.borderColor = '';
+    icon.style.opacity = '0';
+    btn.disabled = true;
+  }
+}
+</script>
+</body>
+</html>

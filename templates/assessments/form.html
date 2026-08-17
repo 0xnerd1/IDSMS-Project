@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+{% block title %}New Clinical Assessment{% endblock %}
+{% block page_title %}Clinical Assessment Form{% endblock %}
+{% block page_subtitle %}PHQ-9 Depression + GAD-7 Anxiety + Risk Factor Screening{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+
+  <!-- Progress Steps -->
+  <div class="flex items-center gap-1 mb-6 text-xs font-semibold">
+    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-600 text-white" id="step-label-1">
+      <span class="w-4 h-4 rounded-full bg-white/30 flex items-center justify-center text-[0.65rem] font-bold">1</span>
+      PHQ-9 Depression
+    </div>
+    <div class="h-px flex-1 bg-slate-200"></div>
+    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500" id="step-label-2">
+      <span class="w-4 h-4 rounded-full bg-slate-300 flex items-center justify-center text-[0.65rem] font-bold">2</span>
+      GAD-7 Anxiety
+    </div>
+    <div class="h-px flex-1 bg-slate-200"></div>
+    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500" id="step-label-3">
+      <span class="w-4 h-4 rounded-full bg-slate-300 flex items-center justify-center text-[0.65rem] font-bold">3</span>
+      Risk Factors
+    </div>
+  </div>
+
+  <form method="POST" id="assessment-form">
+
+    <!-- Patient selector -->
+    <div class="card p-5 mb-4">
+      {% if current_user.role == 'patient' and patients %}
+        {% set p = patients[0] %}
+        <label class="form-label">Patient</label>
+        <div class="flex items-center gap-3 p-3 rounded-lg bg-blue-50 border border-blue-200">
+          <div class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+            {{ p.name[0] | upper }}
+          </div>
+          <div>
+            <div class="font-semibold text-slate-900 text-sm">{{ p.name }}</div>
+            <div class="text-xs text-blue-700 font-medium tracking-wide">{{ p.patient_uid }}</div>
+          </div>
+          <div class="ml-auto">
+            <span class="badge bg-blue-100 text-blue-800 text-xs">Self-Assessment</span>
+          </div>
+        </div>
+        <input type="hidden" name="patient_id" value="{{ p.id }}">
+      {% else %}
+        <label class="form-label">Patient <span class="text-red-500">*</span></label>
+        <select name="patient_id" class="form-select" required>
+          <option value="">Select a patient...</option>
+          {% for p in patients %}
+          <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>
+            {{ p.patient_uid }} — {{ p.name }}
+            {% if p.district %}({{ p.district }}){% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-slate-400 mt-1.5">
+          <i class="bi bi-info-circle"></i>
+          Nearby clinic suggestions will be shown after submission based on patient's registered location.
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  STEP 1: PHQ-9                                               -->
+    <!-- ============================================================ -->
+    <div id="step-1" class="space-y-3">
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 bg-blue-600 text-white">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-semibold text-sm">PHQ-9 — Patient Health Questionnaire</h2>
+              <p class="text-blue-200 text-xs mt-0.5">Depression screening — 9 questions, scored 0–3 each (max 27)</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-blue-200">Live Score</div>
+              <div class="text-2xl font-bold" id="phq-score-display">0</div>
+              <div class="text-xs text-blue-200" id="phq-severity-display">Minimal</div>
+            </div>
+          </div>
+          <div class="mt-3 bg-white/20 rounded-full h-1.5">
+            <div class="bg-white h-1.5 rounded-full transition-all" id="phq-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="bg-blue-50 px-5 py-2.5 border-b border-blue-100 text-xs text-blue-800">
+          <strong>Instructions:</strong> Over the last 2 weeks, how often have you been bothered by any of the following problems?
+        </div>
+        <div class="divide-y divide-slate-100">
+          {% for i, question in questions|enumerate(1) %}
+          <div class="px-5 py-4 {% if loop.last %}bg-red-50/50{% endif %}">
+            <div class="flex items-start gap-3">
+              <span class="flex-shrink-0 w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center mt-0.5
+                {% if loop.last %}bg-red-100 text-red-700{% else %}bg-blue-100 text-blue-700{% endif %}">{{ i }}</span>
+              <div class="flex-1">
+                <p class="text-sm text-slate-800 font-medium mb-2.5">
+                  {{ question }}
+                  {% if loop.last %}
+                  <span class="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Suicidal ideation indicator
+                  </span>
+                  {% endif %}
+                </p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {% for val, label in options %}
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-transparent hover:border-blue-200 hover:bg-blue-50 cursor-pointer transition-colors has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50">
+                    <input type="radio" name="q{{ i }}" value="{{ val }}" class="text-blue-600 focus:ring-blue-500 flex-shrink-0" required
+                      {% if form.get('q' ~ i)|string == val|string %}checked{% endif %}
+                      onchange="updatePHQScore()">
+                    <span class="text-xs text-slate-700 select-none leading-tight">
+                      <span class="font-bold text-slate-900">{{ val }}</span><br>{{ label }}
+                    </span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <!-- PHQ-9 Interpretation Guide -->
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-100">
+          <p class="text-xs text-slate-500 font-medium mb-1">Score Interpretation:</p>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800">0–4: Minimal</span>
+            <span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800">5–9: Mild</span>
+            <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">10–14: Moderate</span>
+            <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800">15–19: Mod. Severe</span>
+            <span class="px-2 py-0.5 rounded-full bg-red-200 text-red-900">20–27: Severe</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="goToStep(2)" class="btn-primary">
+          Continue to GAD-7 Anxiety <i class="bi bi-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  STEP 2: GAD-7                                               -->
+    <!-- ============================================================ -->
+    <div id="step-2" class="space-y-3 hidden">
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 bg-violet-600 text-white">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-semibold text-sm">GAD-7 — Generalised Anxiety Disorder</h2>
+              <p class="text-violet-200 text-xs mt-0.5">Anxiety screening — 7 questions, scored 0–3 each (max 21)</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-violet-200">Live Score</div>
+              <div class="text-2xl font-bold" id="gad-score-display">0</div>
+              <div class="text-xs text-violet-200" id="gad-severity-display">Minimal</div>
+            </div>
+          </div>
+          <div class="mt-3 bg-white/20 rounded-full h-1.5">
+            <div class="bg-white h-1.5 rounded-full transition-all" id="gad-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="bg-violet-50 px-5 py-2.5 border-b border-violet-100 text-xs text-violet-800">
+          <strong>Instructions:</strong> Over the last 2 weeks, how often have you been bothered by the following problems?
+        </div>
+        <div class="divide-y divide-slate-100">
+          {% for i, question in gad7_questions|enumerate(1) %}
+          <div class="px-5 py-4">
+            <div class="flex items-start gap-3">
+              <span class="flex-shrink-0 w-6 h-6 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center mt-0.5">{{ i }}</span>
+              <div class="flex-1">
+                <p class="text-sm text-slate-800 font-medium mb-2.5">{{ question }}</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {% for val, label in options %}
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-transparent hover:border-violet-200 hover:bg-violet-50 cursor-pointer transition-colors has-[:checked]:border-violet-400 has-[:checked]:bg-violet-50">
+                    <input type="radio" name="gad{{ i }}" value="{{ val }}" class="text-violet-600 focus:ring-violet-500 flex-shrink-0"
+                      {% if form.get('gad' ~ i)|string == val|string %}checked{% endif %}
+                      onchange="updateGADScore()">
+                    <span class="text-xs text-slate-700 select-none leading-tight">
+                      <span class="font-bold text-slate-900">{{ val }}</span><br>{{ label }}
+                    </span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <!-- Functional Impairment -->
+        <div class="px-5 py-4 bg-violet-50/50 border-t border-violet-100">
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-violet-200 text-violet-800 text-xs font-bold flex items-center justify-center mt-0.5">F</span>
+            <div class="flex-1">
+              <p class="text-sm text-slate-800 font-medium mb-2.5">{{ functional_question }}</p>
+              <div class="grid grid-cols-2 gap-2">
+                {% for val, label in functional_options %}
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border border-transparent hover:border-violet-200 hover:bg-violet-50 cursor-pointer transition-colors has-[:checked]:border-violet-400 has-[:checked]:bg-violet-50">
+                  <input type="radio" name="functional_impairment" value="{{ val }}" class="text-violet-600"
+                    {% if form.get('functional_impairment')|string == val|string %}checked{% endif %}>
+                  <span class="text-sm text-slate-700 select-none">{{ label }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-100">
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800">0–4: Minimal</span>
+            <span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800">5–9: Mild</span>
+            <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">10–14: Moderate</span>
+            <span class="px-2 py-0.5 rounded-full bg-red-200 text-red-900">15–21: Severe</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-3 justify-between">
+        <button type="button" onclick="goToStep(1)" class="btn-secondary">
+          <i class="bi bi-arrow-left"></i> Back to PHQ-9
+        </button>
+        <button type="button" onclick="goToStep(3)" class="btn-primary">
+          Continue to Risk Factors <i class="bi bi-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  STEP 3: Risk Factors & Notes                                -->
+    <!-- ============================================================ -->
+    <div id="step-3" class="space-y-4 hidden">
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 bg-emerald-600 text-white">
+          <h2 class="font-semibold text-sm">Risk Factor Assessment</h2>
+          <p class="text-emerald-200 text-xs mt-0.5">Additional clinical information — all fields are optional</p>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="form-label">Average Sleep Per Night</label>
+            <select name="sleep_hours" class="form-select">
+              <option value="">— Not recorded —</option>
+              {% for opt in sleep_options %}
+              <option value="{{ opt }}" {% if form.get('sleep_hours') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Physical Activity Level</label>
+            <select name="physical_activity" class="form-select">
+              <option value="">— Not recorded —</option>
+              {% for opt in activity_options %}
+              <option value="{{ opt }}" {% if form.get('physical_activity') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Social Support</label>
+            <select name="social_support" class="form-select">
+              <option value="">— Not recorded —</option>
+              {% for opt in support_options %}
+              <option value="{{ opt }}" {% if form.get('social_support') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Substance Use</label>
+            <select name="substance_use" class="form-select">
+              <option value="">— Not recorded —</option>
+              {% for opt in substance_options %}
+              <option value="{{ opt }}" {% if form.get('substance_use') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="form-label">Significant Life Events (past 12 months)</label>
+            <select name="life_events" class="form-select">
+              <option value="">— Not recorded —</option>
+              {% for opt in life_event_options %}
+              <option value="{{ opt }}" {% if form.get('life_events') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="form-label">Clinical Notes</label>
+            <textarea name="notes" rows="3" class="form-textarea" placeholder="Additional clinical observations, context, or recommendations...">{{ form.get('notes', '') if form else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score Summary Before Submit -->
+      <div class="card p-5 bg-slate-50">
+        <h3 class="text-sm font-semibold text-slate-700 mb-3">Assessment Summary</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-center">
+          <div class="bg-white rounded-lg p-3 border border-slate-200">
+            <div class="text-2xl font-bold text-blue-600" id="summary-phq">—</div>
+            <div class="text-xs text-slate-500 mt-0.5">PHQ-9 Score</div>
+            <div class="text-xs font-medium mt-0.5" id="summary-phq-sev">—</div>
+          </div>
+          <div class="bg-white rounded-lg p-3 border border-slate-200">
+            <div class="text-2xl font-bold text-violet-600" id="summary-gad">—</div>
+            <div class="text-xs text-slate-500 mt-0.5">GAD-7 Score</div>
+            <div class="text-xs font-medium mt-0.5" id="summary-gad-sev">—</div>
+          </div>
+          <div class="bg-white rounded-lg p-3 border border-slate-200 col-span-2 sm:col-span-1">
+            <div class="text-2xl font-bold text-slate-700" id="summary-func">—</div>
+            <div class="text-xs text-slate-500 mt-0.5">Functional Impairment</div>
+            <div class="text-xs font-medium text-slate-600 mt-0.5" id="summary-func-label">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-3 justify-between">
+        <button type="button" onclick="goToStep(2)" class="btn-secondary">
+          <i class="bi bi-arrow-left"></i> Back to GAD-7
+        </button>
+        <button type="submit" class="btn-primary px-8">
+          <i class="bi bi-clipboard2-check-fill"></i> Save Assessment
+        </button>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const phqSeverity = (s) => s<=4?'Minimal':s<=9?'Mild':s<=14?'Moderate':s<=19?'Moderately Severe':'Severe';
+const gadSeverity = (s) => s<=4?'Minimal':s<=9?'Mild':s<=14?'Moderate':'Severe';
+const funcLabel = (v) => ['Not difficult at all','Somewhat difficult','Very difficult','Extremely difficult'][v] || '—';
+const phqColors = (s) => s<=4?'text-green-600':s<=9?'text-yellow-600':s<=14?'text-orange-600':'text-red-600';
+
+function updatePHQScore() {
+  let total = 0;
+  for (let i=1; i<=9; i++) {
+    const c = document.querySelector(`input[name="q${i}"]:checked`);
+    if (c) total += parseInt(c.value);
+  }
+  document.getElementById('phq-score-display').textContent = total;
+  document.getElementById('phq-severity-display').textContent = phqSeverity(total);
+  document.getElementById('phq-bar').style.width = (total/27*100) + '%';
+  updateSummary();
+}
+
+function updateGADScore() {
+  let total = 0;
+  for (let i=1; i<=7; i++) {
+    const c = document.querySelector(`input[name="gad${i}"]:checked`);
+    if (c) total += parseInt(c.value);
+  }
+  document.getElementById('gad-score-display').textContent = total;
+  document.getElementById('gad-severity-display').textContent = gadSeverity(total);
+  document.getElementById('gad-bar').style.width = (total/21*100) + '%';
+  updateSummary();
+}
+
+function updateSummary() {
+  let phq = 0;
+  for (let i=1; i<=9; i++) {
+    const c = document.querySelector(`input[name="q${i}"]:checked`);
+    if (c) phq += parseInt(c.value);
+  }
+  let gad = 0;
+  for (let i=1; i<=7; i++) {
+    const c = document.querySelector(`input[name="gad${i}"]:checked`);
+    if (c) gad += parseInt(c.value);
+  }
+  const fc = document.querySelector('input[name="functional_impairment"]:checked');
+  const fv = fc ? parseInt(fc.value) : null;
+
+  document.getElementById('summary-phq').textContent = phq;
+  document.getElementById('summary-phq-sev').textContent = phqSeverity(phq);
+  document.getElementById('summary-gad').textContent = gad;
+  document.getElementById('summary-gad-sev').textContent = gadSeverity(gad);
+  if (fv !== null) {
+    document.getElementById('summary-func').textContent = fv;
+    document.getElementById('summary-func-label').textContent = funcLabel(fv);
+  }
+}
+
+document.querySelectorAll('input[name="functional_impairment"]').forEach(r => r.addEventListener('change', updateSummary));
+
+function goToStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('step-' + i).classList.toggle('hidden', i !== n);
+    const lbl = document.getElementById('step-label-' + i);
+    if (i === n) {
+      lbl.classList.replace('bg-slate-100','bg-blue-600');
+      lbl.classList.replace('text-slate-500','text-white');
+      lbl.querySelector('span').classList.replace('bg-slate-300','bg-white/30');
+    } else {
+      lbl.classList.replace('bg-blue-600','bg-slate-100');
+      lbl.classList.replace('text-white','text-slate-500');
+      lbl.querySelector('span').classList.replace('bg-white/30','bg-slate-300');
+    }
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+  if (n === 3) updateSummary();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}My Health{% endblock %}
+{% block page_title %}My Health{% endblock %}
+{% block page_subtitle %}Your personal health summary and assessment history{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- PHQ-9 score -->
+    <div class="card p-5 stat-card">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#eff6ff">
+          <i class="bi bi-heart-pulse-fill text-blue-600" style="font-size:1.1rem"></i>
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Latest PHQ-9</div>
+          {% if latest %}
+          <div class="font-bold text-slate-800" style="font-size:1.4rem">{{ latest.total_score }}<span class="text-sm font-normal text-slate-400">/27</span></div>
+          {% else %}
+          <div class="text-slate-400 text-sm">No assessments yet</div>
+          {% endif %}
+        </div>
+      </div>
+      {% if latest %}
+      <span class="badge {{ SEVERITY_BADGE.get(latest.severity, 'severity-minimal') }}">{{ SEVERITY_DISPLAY.get(latest.severity, latest.severity) }}</span>
+      {% endif %}
+    </div>
+
+    <!-- GAD-7 score -->
+    <div class="card p-5 stat-card">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#fefce8">
+          <i class="bi bi-emoji-neutral-fill" style="color:#d97706; font-size:1.1rem"></i>
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Latest GAD-7</div>
+          {% if latest %}
+          <div class="font-bold text-slate-800" style="font-size:1.4rem">{{ latest.gad7_score }}<span class="text-sm font-normal text-slate-400">/21</span></div>
+          {% else %}
+          <div class="text-slate-400 text-sm">No assessments yet</div>
+          {% endif %}
+        </div>
+      </div>
+      {% if latest %}
+      <span class="badge {{ GAD7_SEVERITY_BADGE.get(latest.anxiety_severity, 'severity-minimal') }}">{{ GAD7_SEVERITY_DISPLAY.get(latest.anxiety_severity, latest.anxiety_severity) }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Total assessments -->
+    <div class="card p-5 stat-card">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#f0fdf4">
+          <i class="bi bi-clipboard2-check-fill" style="color:#16a34a; font-size:1.1rem"></i>
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Assessments Done</div>
+          <div class="font-bold text-slate-800" style="font-size:1.4rem">{{ total_assessments }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('my_health.new_assessment') }}" class="btn-primary btn-sm">
+        <i class="bi bi-plus-circle-fill"></i> Take Assessment
+      </a>
+    </div>
+  </div>
+
+  <!-- Score trend chart + Upcoming followups -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+    <!-- Score chart -->
+    <div class="card p-5 lg:col-span-2">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-semibold text-slate-700">Score History</h2>
+        <a href="{{ url_for('my_health.new_assessment') }}" class="btn-primary btn-sm">
+          <i class="bi bi-plus-circle"></i> New Assessment
+        </a>
+      </div>
+      {% if score_history %}
+      <canvas id="scoreChart" height="100"></canvas>
+      {% else %}
+      <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+        <i class="bi bi-clipboard2-pulse" style="font-size:2.5rem; margin-bottom:12px"></i>
+        <p class="font-medium">No assessment data yet</p>
+        <p class="text-sm mt-1">Take your first assessment to see your progress here.</p>
+        <a href="{{ url_for('my_health.new_assessment') }}" class="btn-primary btn-sm mt-4">
+          <i class="bi bi-plus-circle-fill"></i> Take Assessment Now
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Upcoming follow-ups -->
+    <div class="card p-5">
+      <h2 class="font-semibold text-slate-700 mb-4">Upcoming Follow-ups</h2>
+      {% if followups %}
+      <div class="space-y-3">
+        {% for fu in followups %}
+        <div class="p-3 rounded-lg" style="background:#f8fafc; border:1px solid #f1f5f9">
+          <div class="flex items-center gap-2 text-slate-800 font-medium text-sm">
+            <i class="bi bi-calendar-check text-blue-500"></i>
+            {{ fu.scheduled_date }}
+          </div>
+          {% if fu.notes %}
+          <div class="text-xs text-slate-500 mt-1">{{ fu.notes }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-8 text-slate-400">
+        <i class="bi bi-calendar" style="font-size:1.8rem"></i>
+        <p class="text-sm mt-2">No scheduled follow-ups</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Active alerts -->
+  {% if alerts %}
+  <div class="card p-5 border-l-4" style="border-left-color:#ef4444">
+    <div class="flex items-center gap-2 mb-3">
+      <i class="bi bi-exclamation-triangle-fill text-red-500"></i>
+      <h2 class="font-semibold text-red-700">Clinical Alerts</h2>
+      <span class="badge" style="background:#fee2e2; color:#991b1b">{{ alerts|length }}</span>
+    </div>
+    <div class="space-y-2">
+      {% for alert in alerts %}
+      <div class="flex items-start gap-2 text-sm text-red-800 p-2 rounded-lg" style="background:#fef2f2">
+        <i class="bi bi-bell-fill mt-0.5 flex-shrink-0"></i>
+        <span>{{ alert.message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="text-xs text-slate-500 mt-3">A healthcare professional has been notified and will follow up with you.</p>
+  </div>
+  {% endif %}
+
+  <!-- Assessment history -->
+  <div class="card overflow-hidden">
+    <div class="px-5 py-4 flex items-center justify-between" style="border-bottom:1px solid #f1f5f9">
+      <h2 class="font-semibold text-slate-700">Assessment History</h2>
+      <a href="{{ url_for('my_health.new_assessment') }}" class="btn-primary btn-sm">
+        <i class="bi bi-plus-circle-fill"></i> New Assessment
+      </a>
+    </div>
+    {% if assessments %}
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead style="background:#f8fafc">
+          <tr>
+            <th class="table-header">Date</th>
+            <th class="table-header">PHQ-9</th>
+            <th class="table-header">Depression</th>
+            <th class="table-header">GAD-7</th>
+            <th class="table-header">Anxiety</th>
+            <th class="table-header">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for a in assessments %}
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="table-cell text-slate-500 text-sm">{{ a.assessed_at[:10] }}</td>
+            <td class="table-cell">
+              <span class="font-bold text-slate-800">{{ a.total_score }}</span>
+              <span class="text-slate-400">/27</span>
+            </td>
+            <td class="table-cell">
+              <span class="badge {{ SEVERITY_BADGE.get(a.severity, 'severity-minimal') }}">
+                {{ SEVERITY_DISPLAY.get(a.severity, a.severity) }}
+              </span>
+            </td>
+            <td class="table-cell">
+              <span class="font-bold text-slate-800">{{ a.gad7_score or 0 }}</span>
+              <span class="text-slate-400">/21</span>
+            </td>
+            <td class="table-cell">
+              <span class="badge {{ GAD7_SEVERITY_BADGE.get(a.anxiety_severity, 'severity-minimal') }}">
+                {{ GAD7_SEVERITY_DISPLAY.get(a.anxiety_severity or 'minimal', a.anxiety_severity or 'Minimal') }}
+              </span>
+            </td>
+            <td class="table-cell">
+              <a href="{{ url_for('my_health.view_assessment', assessment_id=a.id) }}"
+                 class="btn-secondary btn-sm">
+                <i class="bi bi-eye"></i> View
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="flex flex-col items-center justify-center py-14 text-slate-400">
+      <i class="bi bi-clipboard2-pulse" style="font-size:2.5rem; margin-bottom:12px"></i>
+      <p class="font-medium">No assessments yet</p>
+      <p class="text-sm mt-1">Take your first PHQ-9 + GAD-7 self-assessment.</p>
+      <a href="{{ url_for('my_health.new_assessment') }}" class="btn-primary btn-sm mt-4">
+        <i class="bi bi-plus-circle-fill"></i> Take Assessment Now
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Patient info card -->
+  {% if patient %}
+  <div class="card p-5">
+    <h2 class="font-semibold text-slate-700 mb-4">Your Information</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Patient ID</div>
+        <div class="text-slate-800 font-medium mt-0.5">{{ patient.patient_uid }}</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Name</div>
+        <div class="text-slate-800 font-medium mt-0.5">{{ patient.name }}</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Age</div>
+        <div class="text-slate-800 font-medium mt-0.5">{{ patient.age }} years</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Gender</div>
+        <div class="text-slate-800 font-medium mt-0.5">{{ patient.gender }}</div>
+      </div>
+      {% if patient.district %}
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">District</div>
+        <div class="text-slate-800 font-medium mt-0.5">{{ patient.district }}</div>
+      </div>
+      {% endif %}
+      {% if patient.marital_status %}
+      <div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-semibold">Marital Status</div>
+        <div class="text-slate-800 font-medium mt-0.5">{{ patient.marital_status }}</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if score_history %}
+<script>
+const labels = {{ score_history | map(attribute='assessed_at') | map('string') | list | tojson }};
+const phq9 = {{ score_history | map(attribute='total_score') | list | tojson }};
+const gad7 = {{ score_history | map(attribute='gad7_score') | list | tojson }};
+
+const trimmedLabels = labels.map(l => l.slice(0,10));
+
+new Chart(document.getElementById('scoreChart'), {
+  type: 'line',
+  data: {
+    labels: trimmedLabels,
+    datasets: [
+      {
+        label: 'PHQ-9 (Depression)',
+        data: phq9,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.07)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        pointBackgroundColor: '#3b82f6',
+      },
+      {
+        label: 'GAD-7 (Anxiety)',
+        data: gad7,
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.06)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        pointBackgroundColor: '#f59e0b',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'top', labels: { font: { size: 12 }, boxWidth: 12 } }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 27,
+        grid: { color: 'rgba(0,0,0,0.04)' },
+        ticks: { font: { size: 11 } }
+      },
+      x: {
+        grid: { color: 'rgba(0,0,0,0.04)' },
+        ticks: { font: { size: 11 } }
+      }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

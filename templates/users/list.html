@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block page_subtitle_content %}Manage system users and access control{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('users.new_user') }}" class="btn-primary">
+  <i class="bi bi-person-plus"></i> Add User
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="table-header">User</th>
+          <th class="table-header">Username</th>
+          <th class="table-header">Role</th>
+          <th class="table-header">Status</th>
+          <th class="table-header">Joined</th>
+          <th class="table-header">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for u in users %}
+        <tr class="hover:bg-slate-50 transition-colors {% if not u.is_active %}opacity-60{% endif %}">
+          <td class="table-cell">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <span class="text-white text-xs font-semibold">{{ u.full_name[0] }}</span>
+              </div>
+              <div>
+                <div class="font-medium text-slate-900">{{ u.full_name }}</div>
+                <div class="text-xs text-slate-400">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="table-cell font-mono text-sm text-slate-600">{{ u.username }}</td>
+          <td class="table-cell">
+            <span class="badge
+              {% if u.role == 'admin' %}bg-purple-100 text-purple-800
+              {% elif u.role == 'clinician' %}bg-blue-100 text-blue-800
+              {% elif u.role == 'lhw' %}bg-teal-100 text-teal-800
+              {% else %}bg-slate-100 text-slate-700{% endif %}">
+              {{ u.role.replace('_', ' ').title() }}
+            </span>
+          </td>
+          <td class="table-cell">
+            {% if u.is_active %}
+            <span class="badge bg-green-100 text-green-800">Active</span>
+            {% else %}
+            <span class="badge bg-red-100 text-red-800">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="table-cell text-slate-400">{{ u.created_at[:10] }}</td>
+          <td class="table-cell">
+            <div class="flex items-center gap-2">
+              <a href="{{ url_for('users.edit_user', user_id=u.id) }}" class="btn-secondary btn-sm">
+                <i class="bi bi-pencil"></i> Edit
+              </a>
+              <form method="POST" action="{{ url_for('users.toggle_active', user_id=u.id) }}" class="inline">
+                <button type="submit" class="btn-secondary btn-sm">
+                  {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+              <button type="button" onclick="showResetModal({{ u.id }}, '{{ u.full_name }}')" class="btn-secondary btn-sm">
+                Reset PW
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div id="resetModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+  <div class="bg-white rounded-xl p-6 w-full max-w-sm mx-4 shadow-xl">
+    <h3 class="text-sm font-semibold text-slate-900 mb-1">Reset Password</h3>
+    <p id="resetModalName" class="text-xs text-slate-500 mb-4"></p>
+    <form id="resetForm" method="POST">
+      <div class="mb-4">
+        <label class="form-label">New Password <span class="text-red-500">*</span></label>
+        <input type="password" name="new_password" id="newPw" minlength="8" required class="form-input" placeholder="Minimum 8 characters">
+      </div>
+      <div class="flex gap-3">
+        <button type="submit" class="btn-primary flex-1">Reset Password</button>
+        <button type="button" onclick="hideResetModal()" class="btn-secondary">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showResetModal(userId, name) {
+  document.getElementById('resetModalName').textContent = 'Resetting password for: ' + name;
+  document.getElementById('resetForm').action = '/users/' + userId + '/reset-password';
+  document.getElementById('newPw').value = '';
+  document.getElementById('resetModal').classList.remove('hidden');
+  document.getElementById('resetModal').classList.add('flex');
+}
+function hideResetModal() {
+  document.getElementById('resetModal').classList.add('hidden');
+  document.getElementById('resetModal').classList.remove('flex');
+}
+</script>
+{% endblock %}

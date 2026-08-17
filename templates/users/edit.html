@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Edit User{% endblock %}
+{% block page_title %}Edit User{% endblock %}
+{% block page_subtitle_content %}Update account details for {{ user.full_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+  <div class="card p-6">
+    <form method="POST" class="space-y-5">
+
+      <div>
+        <label class="form-label">Full Name <span class="text-red-500">*</span></label>
+        <input type="text" name="full_name"
+          value="{{ (form.get('full_name') if form else None) or user.full_name }}"
+          required class="form-input" placeholder="Full Name">
+      </div>
+
+      <div>
+        <label class="form-label">Email Address <span class="text-red-500">*</span></label>
+        <input type="email" name="email"
+          value="{{ (form.get('email') if form else None) or user.email }}"
+          required class="form-input" placeholder="user@iph.gov.pk">
+      </div>
+
+      <div>
+        <label class="form-label">Role <span class="text-red-500">*</span></label>
+        <select name="role" class="form-select" required id="roleSelect" onchange="togglePatientField()">
+          {% set cur_role = (form.get('role') if form else None) or user.role %}
+          {% for r, label in [('admin','Administrator'),('clinician','Clinician'),('lhw','Lady Health Worker'),('data_entry','Data Entry Officer'),('patient','Patient')] %}
+          <option value="{{ r }}" {% if cur_role == r %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Patient record link — only relevant for patient role -->
+      <div id="patientLinkSection" class="{% if user.role != 'patient' %}hidden{% endif %}">
+        <label class="form-label">Linked Patient Record</label>
+        <select name="patient_id" class="form-select">
+          <option value="">— None / Not linked —</option>
+          {% set cur_pid = (form.get('patient_id')|int if form and form.get('patient_id') else None) or user.patient_id %}
+          {% for p in patients %}
+          <option value="{{ p.id }}" {% if cur_pid == p.id %}selected{% endif %}>
+            {{ p.patient_uid }} — {{ p.name }}
+          </option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-slate-400 mt-1.5">
+          <i class="bi bi-info-circle"></i>
+          Linking a patient record lets this user take self-assessments and view their own health data.
+        </p>
+      </div>
+
+      <div class="flex gap-3 pt-2 border-t border-slate-100">
+        <button type="submit" class="btn-primary"><i class="bi bi-check-lg"></i> Save Changes</button>
+        <a href="{{ url_for('users.list_users') }}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePatientField() {
+  const role = document.getElementById('roleSelect').value;
+  const section = document.getElementById('patientLinkSection');
+  if (role === 'patient') {
+    section.classList.remove('hidden');
+  } else {
+    section.classList.add('hidden');
+  }
+}
+</script>
+{% endblock %}
